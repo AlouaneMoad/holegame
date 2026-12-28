@@ -859,7 +859,9 @@ const THEME_ART = THEMES.map((th, w) => th.art || { index: w, filter: 'none', gl
 const isNightTheme = th => !!(th && (th.night || ['neon', 'spooky', 'future'].includes(th.id)));
 const isWaterTheme = th => !!(th && (th.water || ['harbor', 'pirate', 'reef', 'sakura'].includes(th.id)));
 
-/* 150 new levels: levels 51–200 continue the growth curve. */
+/* 150 new levels: levels 51–200 continue the growth curve.
+   Each world opens gently then climbs in steps, so difficulty breathes. */
+const WORLD_STEPS = [0, .04, .08, .13, .18, .24, .31, .39, .48, .58];
 for (let wp = 0; wp < NEW_THEME_SPECS.length; wp++) {
   const w = BASE_WORLD_COUNT + wp;
   for (let k = 0; k < 10; k++) {
@@ -867,7 +869,9 @@ for (let wp = 0; wp < NEW_THEME_SPECS.length; wp++) {
     const m = wp * 10 + k;
     const N = wp < 2 ? 5 : 6;
     const sizeMul = +(1.11 + 0.24 * (m / 149)).toFixed(3);
-    const goal = +((wp < 2 ? 6.72 + 0.46 * (k / 9) : 7.35 + 2.4 * ((m - 16) / 133))).toFixed(2);
+    // Pirate Cove + Dino Valley share one continuous ladder (6.72 -> 7.35 m).
+    // Later worlds use a gentle base plus a 10-level staircase that resets each world.
+    const goal = +(wp < 2 ? 6.72 + 0.63 * (m / 19) : 7.25 + 0.12 * (wp - 2) + WORLD_STEPS[k]).toFixed(2);
     const time = Math.round(100 - 30 * (m / 149));
     LEVELS.push({
       num: n, world: w, step: k, theme: w, name: NEW_LEVEL_NAMES[wp][k],
@@ -875,6 +879,12 @@ for (let wp = 0; wp < NEW_THEME_SPECS.length; wp++) {
     });
   }
 }
+/* Calibrated pacing: LEVEL_TIME = clock (s), LEVEL_PAR = 3★ clear time (s).
+   3★ = clear at or under par; 2★ = within +33%; otherwise 1★.
+   Derived from greedy-route estimates + automated bot runs across all 200 levels. */
+const LEVEL_TIME=[28,26,32,35,35,35,49,42,44,49,36,36,36,40,40,40,41,46,48,51,45,46,46,48,46,46,48,50,51,51,47,45,45,48,57,51,53,53,56,54,53,54,60,65,67,65,67,68,71,76,73,71,70,68,70,71,74,74,74,73,73,73,73,73,73,70,71,71,74,76,79,81,79,76,74,74,76,79,81,82,81,78,76,76,76,78,78,79,79,78,78,76,78,76,76,76,78,78,78,76,74,73,74,74,73,74,78,81,81,79,76,76,76,76,74,74,71,73,73,76,74,74,76,78,79,81,84,87,87,82,78,74,76,78,79,79,78,79,81,82,84,85,84,79,76,74,74,76,76,76,76,79,82,85,84,82,79,78,76,76,76,78,78,81,82,82,82,82,84,84,82,81,79,78,76,78,79,81,82,82,81,79,79,78,78,76,76,78,79,84,84,82,79,79,82,85,85,85,87,93];
+const LEVEL_PAR=[16,15,18,20,20,20,28,24,25,28,22,22,22,24,24,24,25,28,29,31,27,28,28,29,28,28,29,30,31,31,30,29,29,31,37,33,34,34,36,35,34,35,39,42,43,42,43,44,46,49,47,46,45,44,45,46,48,48,48,47,47,47,47,47,47,45,46,46,48,49,51,52,51,49,48,48,49,51,52,53,52,50,49,49,49,50,50,51,51,50,50,49,50,49,49,49,50,50,50,49,48,47,48,48,47,48,50,52,52,51,49,49,49,49,48,48,46,47,47,49,48,48,49,50,51,52,54,56,56,53,50,48,49,50,51,51,50,51,52,53,54,55,54,51,49,48,48,49,49,49,49,51,53,55,54,53,51,50,49,49,49,50,50,52,53,53,53,53,54,54,53,52,51,50,49,50,51,52,53,53,52,51,51,50,50,49,49,50,51,54,54,53,51,51,53,55,55,55,56,60];
+for (let i = 0; i < LEVELS.length; i++) { LEVELS[i].time = LEVEL_TIME[i]; LEVELS[i].par = LEVEL_PAR[i]; }
 const LEVEL_COUNT = LEVELS.length;
 const WORLD_LEVELS = THEMES.map((_, w) => LEVELS.filter(l => l.world === w));
 const TOTAL_STARS = LEVELS.length * 3;

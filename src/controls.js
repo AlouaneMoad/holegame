@@ -4,7 +4,15 @@ function setDevice(next){
   if(device===next)return;
   device=next;updatePrompts();
 }
+const orbit={id:null,button:0,lastX:0,lastY:0,moved:0};
 function releasePointer(e){
+  if(orbit.id!==null&&(!e||e.pointerId===orbit.id)){
+    const id=orbit.id,wasClick=orbit.button===2&&orbit.moved<6;
+    orbit.id=null;
+    if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+    // A right click without dragging still fires Gravity Pulse in 3D.
+    if(wasClick&&e&&state==='playing')gravityPulse();
+  }
   if(joy.id===null||(e&&e.pointerId!==joy.id))return;
   const id=joy.id;joy.id=null;joy.x=joy.y=0;
   if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
@@ -39,6 +47,8 @@ function confirmOption(){
 }
 function cancel(){
   if(state==='playing'){pauseGame();return}
+  if(state==='lost'||state==='report'){sfx.click();restart();return}
+  if(state==='won')return;
   if(backAction){sfx.click();backAction()}
 }
 const navDirections={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
@@ -54,7 +64,7 @@ function bindUI(){
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.code;
     if(k==='Tab'){setDevice('keyboard');return}
-    if(!navDirections[k]&&!['Escape','KeyP','KeyF','KeyM','Enter','NumpadEnter','Space','Backspace'].includes(k))return;
+    if(!navDirections[k]&&!['Escape','KeyP','KeyF','KeyM','KeyR','KeyQ','KeyE','KeyV','Enter','NumpadEnter','Space','Backspace'].includes(k))return;
     setDevice('keyboard');
     if((k==='Enter'||k==='NumpadEnter'||k==='Space')&&e.target?.matches?.('button:focus-visible')&&state!=='playing'){
       if(e.repeat)e.preventDefault();
@@ -62,21 +72,32 @@ function bindUI(){
     }
     e.preventDefault();
     if(!e.repeat)unlockAudio();
+    // Buffer a confirm pressed during the short finish beat so it fires the result action.
+    if(state==='closing'){
+      if(!e.repeat&&(k==='Enter'||k==='NumpadEnter'||k==='Space'))queuedConfirm=true;
+      return;
+    }
+    if(k==='KeyV'&&!e.repeat){toggleViewMode();return}
     if(k==='KeyF'&&!e.repeat){fullscreen();return}
     if(k==='KeyM'&&!e.repeat){setMute(!save.muted);if(state==='settings')settings(settingsFrom,index);return}
+    if(k==='KeyR'&&!e.repeat){
+      if(['playing','paused','lost','report','won'].includes(state)){sfx.click();restart();}
+      return;
+    }
     if(k==='Escape'||k==='Backspace'||k==='KeyP'){
       if(!e.repeat&&(k!=='KeyP'||['playing','paused'].includes(state)))cancel();
       return;
     }
     if(state==='playing'){
       if(k==='Space'&&!e.repeat)gravityPulse();
-      if(navDirections[k])keys.add(k);
+      if(navDirections[k]||k==='KeyQ'||k==='KeyE')keys.add(k);
     }else if(navDirections[k]){
       if(!e.repeat||!['KeyW','KeyA','KeyS','KeyD'].includes(k))menuMove(navDirections[k]);
     }else if(!e.repeat)confirmOption();
   });
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{resetInput();pauseGame()});
+  addEventListener('focus',()=>resumeAudio());
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
       resetInput();pauseGame();
@@ -87,7 +108,15 @@ function bindUI(){
   window.addEventListener('pointerdown',e=>setDevice(e.pointerType==='touch'?'touch':'keyboard'),true);
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
-    if(state!=='playing'||joy.id!==null)return;
+    if(state!=='playing'||joy.id!==null||orbit.id!==null)return;
+    // 3D Orbit: mouse drags orbit the camera (left or right button). A right click
+    // without dragging still fires Gravity Pulse on release.
+    if(viewMode==='3d'&&e.pointerType==='mouse'&&(e.button===0||e.button===2)){
+      unlockAudio();e.preventDefault();
+      orbit.id=e.pointerId;orbit.button=e.button;orbit.lastX=e.clientX;orbit.lastY=e.clientY;orbit.moved=0;
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
     if(e.button===2){gravityPulse();return}
     if(e.button!==0)return;
     unlockAudio();e.preventDefault();
@@ -97,10 +126,20 @@ function bindUI(){
     el.firstElementChild.style.transform='none';el.hidden=false;
   });
   canvas.addEventListener('pointermove',e=>{
+    if(e.pointerId===orbit.id){
+      const dx=e.clientX-orbit.lastX,dy=e.clientY-orbit.lastY;
+      orbit.lastX=e.clientX;orbit.lastY=e.clientY;
+      orbit.moved+=Math.abs(dx)+Math.abs(dy);
+      if(viewMode==='3d')orbitCamera(dx,dy);
+      return;
+    }
     if(e.pointerId!==joy.id)return;
-    const x=e.clientX-joy.ox,y=e.clientY-joy.oy,d=Math.max(40,Math.hypot(x,y));
-    joy.x=x/d;joy.y=y/d;
-    $('joystick').firstElementChild.style.transform=`translate(${joy.x*38}px,${joy.y*38}px)`;
+    const x=e.clientX-joy.ox,y=e.clientY-joy.oy,mag=Math.hypot(x,y);
+    const R=clamp(Math.min(innerWidth,innerHeight)*.1,48,84),dead=6;
+    const eff=Math.max(0,mag-dead)/R;
+    if(mag<.001||eff<=0){joy.x=joy.y=0;}
+    else{const m=Math.min(1,eff);joy.x=x/mag*m;joy.y=y/mag*m;}
+    $('joystick').firstElementChild.style.transform=`translate(${joy.x*R*.7}px,${joy.y*R*.7}px)`;
   });
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,releasePointer);
   addEventListener('gamepaddisconnected',e=>{
@@ -130,9 +169,9 @@ function axes(p){
   const mag=Math.min(1,(d-.18)/.79)/d;
   return [x*mag,y*mag];
 }
-let padX=0,padY=0;
+let padX=0,padY=0,padYaw=0;
 function pollPad(now){
-  padX=padY=0;
+  padX=padY=padYaw=0;
   if(!navigator.getGamepads||document.hidden||!document.hasFocus())return;
   let pads;
   try{pads=navigator.getGamepads()}catch(e){return}
@@ -146,11 +185,24 @@ function pollPad(now){
   const buttons=p.buttons.map(b=>b.pressed);
   const pressed=i=>buttons[i]&&!padPrevious[i];
   [padX,padY]=axes(p);
+  const rx=p.axes[2]||0;
+  padYaw=Math.abs(rx)>.22?clamp((Math.abs(rx)-.22)/.6,-1,1)*Math.sign(rx):0;
+  // In 3D Orbit the bumpers also turn the camera.
+  if(state==='playing'&&viewMode==='3d'&&!padYaw){
+    if(pressed(4))padYaw=1;else if(pressed(5))padYaw=-1;
+  }
   const x=Math.abs(padX),y=Math.abs(padY);
   const dir=Math.max(x,y)<.51?'':x>y?(padX>0?'right':'left'):(padY>0?'down':'up');
-  if(dir||buttons.some((b,i)=>b&&!padPrevious[i]))setDevice('pad');
-  if(pressed(9)){if(state==='playing')pauseGame();else if(state==='paused')resumeGame();else if(state==='home')confirmOption()}
-  else if(pressed(1))cancel();
+  const anyPress=buttons.some((b,i)=>b&&!padPrevious[i]);
+  if(dir||anyPress){setDevice('pad');unlockAudio();}
+  if(state==='closing'){
+    if(pressed(0)||pressed(9))queuedConfirm=true;
+  }else if(pressed(9)){
+    if(state==='playing')pauseGame();
+    else if(state==='paused')resumeGame();
+    else if(['home','won','lost','report'].includes(state))confirmOption();
+  }else if(pressed(1))cancel();
+  else if(pressed(3)&&['paused','lost','report'].includes(state)){restart();}
   else if(pressed(0)||pressed(7)&&state==='playing'){
     if(state==='playing')gravityPulse();else confirmOption();
   }else if(state==='levels'&&(pressed(4)||pressed(5))){

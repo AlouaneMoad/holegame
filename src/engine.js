@@ -7,18 +7,28 @@ const CAM_YAW=.557, pitch=.875, SP=Math.sin(pitch), CP=Math.cos(pitch);
 // Camera yaw is mutable so the 3D view can orbit while input and radar stay screen-aligned.
 let yaw=CAM_YAW, CY=Math.cos(yaw), SY=Math.sin(yaw);
 function setYaw(v){yaw=v;CY=Math.cos(yaw);SY=Math.sin(yaw);}
-const VIEW_3D={pitch:.44,fov:39,height:1.26}, VIEW_25D={pitch:.8,fov:34,height:1};
-let viewMode='3d', camYawTarget=CAM_YAW, camKick=0, hitStop=0;
+// 2.5D is the classic fixed isometric angle. 3D Orbit sits at a similarly comfortable
+// high pitch and normal zoom, but the camera can be orbited freely (mouse drag, Q/E, right stick).
+const VIEW_3D={pitch:.71,fov:36,height:1}, VIEW_25D={pitch:.8,fov:34,height:1};
+const TILT_MIN=.5, TILT_MAX=1.05;
+let viewMode='2.5d', camYawTarget=CAM_YAW, camTiltTarget=VIEW_3D.pitch, camKick=0, hitStop=0;
 function setViewMode(m){
-  viewMode=m==='2.5d'?'2.5d':'3d';
-  if(viewMode==='2.5d')camYawTarget=CAM_YAW;else camYawTarget=yaw;
+  viewMode=m==='3d'?'3d':'2.5d';
+  camYawTarget=CAM_YAW;
+  if(viewMode==='3d')camTiltTarget=VIEW_3D.pitch;
   if(typeof save!=='undefined'){save.view=viewMode;if(typeof persist==='function')persist();}
   needsRepaint=true;
 }
 function toggleViewMode(){
   setViewMode(viewMode==='3d'?'2.5d':'3d');
-  if(typeof notify==='function')notify('View · '+(viewMode==='3d'?'3D':'2.5D'));
+  if(typeof notify==='function')notify(viewMode==='3d'?'3D Orbit · drag mouse / Q E to turn the camera':'View · 2.5D');
   return viewMode;
+}
+// Orbit the 3D view: dx turns around the hole, dy tilts between low and top-down.
+function orbitCamera(dx,dy){
+  if(viewMode!=='3d')return;
+  camYawTarget-=dx*.0062;
+  camTiltTarget=clamp(camTiltTarget+dy*.0032,TILT_MIN,TILT_MAX);
 }
 const screenX=(x,z)=>x*CY-z*SY, screenY=(x,z)=>(x*SY+z*CY)*SP;
 const input={x:0,y:0}, hole={x:0,z:0,r:START_R,rTarget:START_R,vx:0,vz:0},camFocus={x:0,z:0,r:START_R};
@@ -30,7 +40,7 @@ let camPitch=CAM_PITCH, camRoll=0, camDist=30, camLookY=.18;
 const cutRay={value:new THREE.Vector2(.49,.79)};
 let objects=[],falling=[],spinners=[],objectSeq=0,levelInfo={};
 let elapsed=0,timeLeft=0,score=0,streak=0,lastEatAt=-99,totalEaten=0,buildingsEaten=0;
-let holePulse=0,shake=0,swirlTime=0,pulseCooldown=0,magnet=0,round=1,roundEaten=0,maxChain=0,chainBroken=false,pulseWasCooling=false;
+let holePulse=0,shake=0,swirlTime=0,pulseCooldown=0,magnet=0,round=1,roundEaten=0,maxChain=0,chainBroken=false,pulseWasCooling=false,clockHold=false;
 const field={value:new THREE.Vector4(0,0,.72,0)}, lightClock={value:0};
 const paletteCache=new Map(), unitGeometry=new Map();
 function M(type,hex){
@@ -305,7 +315,7 @@ function updateGameCamera(dt,snap=false){
     if(snap)setYaw(camYawTarget);
     else if(Math.abs(dy)>1e-4)setYaw(yaw+dy*(1-Math.exp(-dt*6.5)));
   }else if(Math.abs(yaw-CAM_YAW)>1e-4){
-    if(snap)setYaw(CAM_YAW);else setYaw(yaw+(CAM_YAW-yaw)*(1-Math.exp(-dt*6.5)));
+    if(snap||dt<=0)setYaw(CAM_YAW);else setYaw(yaw+(CAM_YAW-yaw)*(1-Math.exp(-dt*6.5)));
   }
   const response=snap?1:1-Math.exp(-dt*7.8);
   camFocus.x+=(hole.x+hole.vx*.12-camFocus.x)*response;
@@ -319,7 +329,7 @@ function updateGameCamera(dt,snap=false){
     const span=levelInfo.roadHalf*2+2.5;
     const targetR=rivalCfg.format==='race'?levelInfo.goal:START_R+5.5;
     const prog=clamp((camFocus.r-START_R)/Math.max(.6,targetR-START_R),0,1);
-    targetH=Math.max(targetH,span*(.45+.21*prog)*(is3d?1.18:1));
+    targetH=Math.max(targetH,span*(.45+.21*prog)*(is3d?VIEW_3D.height:1));
   }
   camKick*=Math.exp(-dt*7.5);
   targetH*=clamp(1+camKick,.82,1.14);
@@ -329,12 +339,13 @@ function updateGameCamera(dt,snap=false){
   const rush=clamp(speed/(maxSpeed+.01),0,1);
   shake*=Math.exp(-dt*9);
   const reduced=save.reduced;
-  // A perspective lens, living pitch and FOV kick give the city real depth.
-  const basePitch=is3d?VIEW_3D.pitch:VIEW_25D.pitch;
-  const wantPitch=basePitch-(reduced?0:(is3d?.06:.028)*rush+(is3d?.022:.012)*Math.min(1,holePulse)) + (reduced?0:(is3d?.032:.018)*Math.sin(swirlTime*(is3d?.31:.27)));
+  // 2.5D keeps its original living lens. 3D Orbit stays calm: the user owns the angle.
+  const wantPitch=is3d
+    ? camTiltTarget-(reduced?0:.016*Math.min(1,holePulse))
+    : VIEW_25D.pitch-(reduced?0:.028*rush+.012*Math.min(1,holePulse))+(reduced?0:.018*Math.sin(swirlTime*.27));
   camPitch+=(wantPitch-camPitch)*(snap?1:1-Math.exp(-dt*3.2));
   const baseFov=is3d?VIEW_3D.fov:VIEW_25D.fov;
-  const fov=Math.max(26,baseFov+(reduced?0:rush*(is3d?3.4:2.1)+holePulse*(is3d?3.8:2.8)));
+  const fov=Math.max(26,baseFov+(reduced?0:is3d?(rush*1.4+holePulse*2.2):(rush*2.1+holePulse*2.8)));
   camera.fov+=(fov-camera.fov)*(snap?1:1-Math.exp(-dt*6));
   camera.aspect=aspect;
   camDist=(worldHeight*.5)/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
@@ -342,14 +353,14 @@ function updateGameCamera(dt,snap=false){
   const sx=(Math.random()-.5)*2*wobble, sz=(Math.random()-.5)*2*wobble;
   const fx=camFocus.x+hole.vx*.10+sx, fz=camFocus.z+hole.vz*.10+sz;
   const cy=Math.cos(camPitch),sy=Math.sin(camPitch);
-  // Slight orbiting swing keeps the diorama alive without changing input axes.
-  const drift=reduced?0:(is3d?.05:.018)*Math.sin(swirlTime*.21);
+  // 2.5D keeps its slight orbiting swing; 3D Orbit stays rock steady unless the player turns it.
+  const drift=reduced?0:(is3d?0:.018*Math.sin(swirlTime*.21));
   const dx=SY*cy+CY*drift, dz=CY*cy-SY*drift;
   camera.position.set(fx+dx*camDist,.18+sy*camDist,fz+dz*camDist);
   camLookY=.18;
   camera.up.set(0,1,0);
   camera.lookAt(fx,camLookY,fz);
-  const wantRoll=reduced?0:clamp((hole.vx*CY-hole.vz*SY)/maxSpeed,-1,1)*(is3d?.026:.017);
+  const wantRoll=reduced?0:(is3d?0:clamp((hole.vx*CY-hole.vz*SY)/maxSpeed,-1,1)*.017);
   camRoll+=(wantRoll-camRoll)*(snap?1:1-Math.exp(-dt*4));
   camera.rotateZ(camRoll);
   camera.updateProjectionMatrix();camera.updateMatrixWorld();

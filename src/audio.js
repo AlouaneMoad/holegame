@@ -227,7 +227,7 @@ function vibrate(ms) {
 
 // Original procedural score. Schedule in audio time so a slow graphics frame
 // never stretches a note. The bass and percussion join as a chain builds.
-let scoreBus=null,scoreFilter=null,beatTime=0,eighth=0,scoreVolume=-1;
+let scoreBus=null,scoreFilter=null,beatTime=0,eighth=0,scoreVolume=-1,lastScoreTier=0;
 function buildScore(){
   scoreBus=actx.createGain();
   scoreBus.gain.value=0;
@@ -266,11 +266,14 @@ function updateScore(){
   if(!actx||actx.state!=='running')return;
   if(!scoreBus)buildScore();
   const now=actx.currentTime;
-  const active=state==='playing',hot=active&&elapsed-lastEatAt<2.1&&streak>=5;
-  const level=save.muted||!save.music||document.hidden?0:active?.63:sceneMode==='menu'?.32:.13;
-  if(level!==scoreVolume){
-    scoreBus.gain.setTargetAtTime(level,now,.13);scoreVolume=level;
-    scoreFilter.frequency.setTargetAtTime(active?2350:920,now,.21);
+  const active=state==='playing',chaining=active&&elapsed-lastEatAt<2.1;
+  const hot=chaining&&streak>=5,blaze=chaining&&streak>=11;
+  const urgent=active&&timeLeft<=10&&mode!=='rival';
+  const tier=blaze?3:hot?2:1;
+  const level=save.muted||!save.music||document.hidden?0:(save.volume==null?1:save.volume)*(active?.63:sceneMode==='menu'?.32:.13);
+  if(level!==scoreVolume||lastScoreTier!==tier){
+    scoreBus.gain.setTargetAtTime(level,now,.13);scoreVolume=level;lastScoreTier=tier;
+    scoreFilter.frequency.setTargetAtTime(active?(blaze?3300:hot?2650:2350)+(urgent?250:0):920,now,.21);
   }
   if(!level)return;
   if(active&&sceneMode==='game'&&now>ambientNext){
@@ -297,4 +300,10 @@ function updateScore(){
     }
     if(step===3||step===6||(hot&&[1,4,7].includes(step))){
       const degree=1+((step*3+bar+Math.floor(eighth/32))%4);
-      voice(
+      voice(notes[degree]+12,beatTime,.75,active?.054:.038,'sine',.017);
+    }
+    if(blaze&&step%2===1)voice(notes[4]+24,beatTime,.34,active?.032:.0,'square',.008);
+    if(urgent&&step%2===0)percussion(beatTime,true);
+    eighth++;beatTime+=duration;
+  }
+}

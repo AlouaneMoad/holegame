@@ -3,7 +3,7 @@
    ============================================================ */
 function xpForNext(level) {
   const n = Math.max(0, level - 1);
-  return Math.round(240 + n * 80 + Math.pow(n, 1.5) * 10);
+  return Math.round(240 + n * 45 + Math.pow(n, 1.5) * 6);
 }
 function profileFromXp(xp) {
   let level = 1, left = Math.max(0, Math.floor(xp || 0));
@@ -44,10 +44,48 @@ const SKINS = [
   { id: 'emerald', name: 'Emerald Rift', minLevel: 5, colors: { cAura: [.01, .2, .12], cA: [.05, 1.35, .65], cB: [.03, .85, .45], cC: [.8, 2.0, 1.6], cD: [.35, 1.5, .9] } },
   { id: 'inferno', name: 'Inferno', minLevel: 8, colors: { cAura: [.28, .06, .01], cA: [1.7, .25, .03], cB: [1.0, .12, .01], cC: [2.4, 1.4, .6], cD: [1.8, .45, .08] } },
   { id: 'storm', name: 'Storm Surge', minLevel: 12, colors: { cAura: [.02, .1, .26], cA: [.08, .5, 1.6], cB: [.04, .32, 1.0], cC: [.8, 1.7, 2.4], cD: [.3, .85, 1.7] } },
-  { id: 'prism', name: 'Prism', minLevel: 18, colors: { cAura: [.12, .12, .14], cA: [1.1, 1.1, 1.2], cB: [.7, .7, .85], cC: [2.2, 2.2, 2.4], cD: [1.3, 1.3, 1.5] } }
+  { id: 'prism', name: 'Prism', minLevel: 18, colors: { cAura: [.12, .12, .14], cA: [1.1, 1.1, 1.2], cB: [.7, .7, .85], cC: [2.2, 2.2, 2.4], cD: [1.3, 1.3, 1.5] } },
+  // Star-gated rewards keep the unlock cadence alive long after level 18.
+  { id: 'cinder', name: 'Cinder Crown', minStars: 30, colors: { cAura: [.26, .08, .02], cA: [1.7, .55, .08], cB: [1.0, .28, .03], cC: [2.4, 1.6, .7], cD: [1.8, .7, .15] } },
+  { id: 'tide', name: 'Tidecaller', minStars: 75, colors: { cAura: [.01, .12, .2], cA: [.08, 1.1, 1.5], cB: [.04, .7, 1.0], cC: [.8, 1.9, 2.3], cD: [.3, 1.1, 1.5] } },
+  { id: 'aurora', name: 'Aurora Bloom', minStars: 150, colors: { cAura: [.02, .18, .12], cA: [.35, 1.45, .75], cB: [.15, .8, .9], cC: [1.1, 2.2, 1.6], cD: [.8, 1.5, 1.2] } },
+  { id: 'singularity', name: 'Singularity', minStars: 300, colors: { cAura: [.14, .14, .18], cA: [1.3, 1.25, 1.5], cB: [.85, .8, 1.0], cC: [2.4, 2.3, 2.6], cD: [1.5, 1.45, 1.7] } },
+  // One master well per world for 3-starring every level in it.
+  ...THEMES.map((th, w) => ({ id: 'master_' + w, name: th.name + ' Master', minLevel: 1, minWorld: w, colors: rivalColors(th.hole || '#9c7dff', 1) }))
 ];
 const skinById = id => SKINS.find(s => s.id === id) || SKINS[0];
-const unlockedSkins = level => SKINS.filter(s => level >= s.minLevel);
+function masteredWorlds() {
+  const set = new Set();
+  for (let w = 0; w < WORLD_LEVELS.length; w++) {
+    const wl = WORLD_LEVELS[w];
+    if (wl.length && wl.every(l => (save.stars[l.num] || 0) >= 3)) set.add(w);
+  }
+  return set;
+}
+function unlockedSkins(level, stars = 0, mastered = null) {
+  return SKINS.filter(s => level >= (s.minLevel || 1) && stars >= (s.minStars || 0) && (s.minWorld == null || (mastered && mastered.has(s.minWorld))));
+}
+function playerSkins() {
+  const p = profileFromXp(save.xp || 0);
+  return unlockedSkins(p.level, totalStars(), masteredWorlds());
+}
+function nextSkinUnlock(p, stars, mastered) {
+  for (const s of SKINS) {
+    if (p.level >= (s.minLevel || 1) && stars >= (s.minStars || 0) && (s.minWorld == null || mastered.has(s.minWorld))) continue;
+    if (s.minWorld != null) {
+      const wl = WORLD_LEVELS[s.minWorld];
+      const missing = wl.reduce((a, l) => a + Math.max(0, 3 - (save.stars[l.num] || 0)), 0);
+      return { name: s.name, text: `Next: ${s.name} · 3★ all ${THEMES[s.minWorld].name} levels (${missing}★ to go)` };
+    }
+    if (s.minStars) return { name: s.name, text: `Next: ${s.name} · ${s.minStars}★ (${Math.max(0, s.minStars - stars)} to go)` };
+    let need = 0;
+    for (let lv = p.level; lv < s.minLevel; lv++) need += xpForNext(lv);
+    need = Math.max(0, need - p.xp);
+    return { name: s.name, text: `Next: ${s.name} at Lv ${s.minLevel} — ${number(need)} XP to go` };
+  }
+  return null;
+}
+function xpToNextLevel(p) { return Math.max(0, p.need - p.xp); }
 
 function setHoleUniforms(uniforms, colors) {
   if (!uniforms) return;
@@ -120,7 +158,12 @@ function updateXPUI() {
   if (hudFill) hudFill.style.width = (p.pct * 100).toFixed(1) + '%';
   if (hudText) hudText.textContent = number(p.xp) + ' / ' + number(p.need) + ' XP';
   const homeProfile = $('homeProfile');
-  if (homeProfile) homeProfile.innerHTML = `<span>Level ${p.level} · ${rank.name}</span><div class="homeXp"><i style="width:${(p.pct * 100).toFixed(1)}%"></i></div><small>${number(p.xp)} / ${number(p.need)} XP</small><strong id="homeLevel">LV ${p.level}</strong>`;
+  if (homeProfile) {
+    const stars = totalStars(), mastered = masteredWorlds(), next = nextSkinUnlock(p, stars, mastered);
+    homeProfile.innerHTML = `<div class="hpTop"><span>Level ${p.level} · ${rank.name}</span><b id="homeLevel">LV ${p.level}</b></div>
+      <div class="homeXp"><i style="width:${(p.pct * 100).toFixed(1)}%"></i></div>
+      <small>${number(p.xp)} / ${number(p.need)} XP${next ? ' · ' + next.text : ' · All styles unlocked'}</small>`;
+  }
 }
 
 let levelUpQueue = [], levelUpBusy = false;
@@ -135,29 +178,33 @@ function showNextLevelUp() {
   levelUpBusy = true;
   const info = levelUpQueue.shift();
   const fresh = info.skins || [];
-  el.innerHTML = `<div class="lvlCard">
-    <span class="lvlKicker">Level up</span>
-    <strong>Level ${info.level}</strong>
-    <em>${info.rank.name}</em>
-    ${fresh.length ? `<small>New well style unlocked · ${fresh.map(s => s.name).join(' + ')}</small>` : '<small>Keep swallowing. The Hum is getting louder.</small>'}
-  </div>`;
+  // During play the full card would cover the chase; show a compact banner instead.
+  const compact = ['playing', 'closing'].includes(state);
+  el.classList.toggle('compact', compact);
+  if (compact) {
+    el.innerHTML = `<div class="lvlCard">
+      <span class="lvlKicker">Level up</span>
+      <strong>Lv ${info.level}</strong>
+      ${fresh.length ? `<small>New style · ${fresh.map(s => s.name).join(' + ')}</small>` : ''}
+    </div>`;
+  } else {
+    el.innerHTML = `<div class="lvlCard">
+      <span class="lvlKicker">Level up</span>
+      <strong>Level ${info.level}</strong>
+      <em>${info.rank.name}</em>
+      ${fresh.length ? `<small>New well style unlocked · ${fresh.map(s => s.name).join(' + ')}</small>` : '<small>Keep swallowing. The Hum is getting louder.</small>'}
+    </div>`;
+  }
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   if (typeof sfx !== 'undefined') {
-    sfx.levelUp(info.level);
-    if (fresh.length) setTimeout(() => sfx.skinUnlock(), 360);
+    if (!compact) sfx.levelUp(info.level);
+    if (fresh.length) setTimeout(() => sfx.skinUnlock(), compact ? 180 : 360);
   }
-  if (fresh.length) {
-    const hold = 2250;
-    setTimeout(() => {
-      el.classList.remove('show');
-      setTimeout(showNextLevelUp, 130);
-    }, hold);
-  } else {
-    setTimeout(() => {
-      el.classList.remove('show');
-      setTimeout(showNextLevelUp, 130);
-    }, 1680);
-  }
+  const hold = compact ? 950 : fresh.length ? 2250 : 1680;
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(showNextLevelUp, 130);
+  }, hold);
 }
 
 /* Story unlock rules shared by the journal and chapter panels. */

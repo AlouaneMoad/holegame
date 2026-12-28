@@ -70,7 +70,10 @@ kbd.pad{background:var(--ice);color:var(--ink);border-radius:2em;font-weight:bol
 header{display:flex;align-items:center;gap:1.2em;font-size:clamp(15px,min(2vw,3vh),38px);margin-bottom:1em}
 .back{background:#aba1dc26;font-size:.93em}
 h2,h3{font:800 min(6.9vh,6vw)/.99 var(--display);text-transform:uppercase;letter-spacing:.01em}
-.panelShell{width:min(48vw,83vh);max-height:100%;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;padding:1.2em 1em 1.2em .55em;margin-left:-.55em}
+.panelShell{width:min(48vw,83vh);max-height:100%;display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;padding:1.2em 1em 1.2em .55em;margin-left:-.55em}
+.panelShell>header{flex:none}
+.panelShell>#contents{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;padding-right:.35em}
+.panelShell>#actions{flex:none}
 .panelShell .list{max-width:15.8em;font-size:calc(var(--size)*.9)}
 #contents{font-size:clamp(15px,min(1.55vw,2.6vh),36px);line-height:1.43;color:var(--pale)}
 #contents:not(:empty){margin-bottom:1.2em}
@@ -203,6 +206,8 @@ h3{font-size:min(6vh,4.2vw)}
 @media(max-height:570px) and (orientation:landscape){
  :root{--size:4.15vh;--bottom:3vh}
  .titleMenu{width:55vh}
+ h1{margin-bottom:1.6vh}
+ .titleMenu .list{font-size:.9em;gap:.02em}
  .utilities{top:3vh}
  #prompts,#homeStatus{font-size:12px}
  .panelShell{width:70vw}
@@ -354,10 +359,10 @@ body.reduced #levelUp.show{animation:none!important;opacity:1;translate:-50% -50
 .xpCard small{display:block;margin-top:.36em;font-size:.76em;color:var(--pale)}
 .storyUnlock{color:#cfe8ff;font-size:.9em;margin-top:.2em}
 .storyUnlock .ico{color:var(--yellow);margin-right:.34em}
-.arenaGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em;margin:1em 0}
-.arenaGrid>div{background:#ffffff0e;padding:.6em .78em .64em;border-left:.2em solid var(--yellow);display:flex;flex-direction:column;gap:.08em}
-.arenaGrid small{font-size:.68em;text-transform:uppercase;letter-spacing:.13em;color:var(--yellow);font-weight:600}
-.arenaGrid strong{font:800 1.8em/1 var(--display);color:#fff;transform:skew(-8deg);transform-origin:left}
+.arenaGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em;margin:.65em 0}
+.arenaGrid>div{background:#ffffff0e;padding:.42em .68em .46em;border-left:.2em solid var(--yellow);display:flex;flex-direction:column;gap:.05em}
+.arenaGrid small{font-size:.66em;text-transform:uppercase;letter-spacing:.13em;color:var(--yellow);font-weight:600}
+.arenaGrid strong{font:800 1.5em/1 var(--display);color:#fff;transform:skew(-8deg);transform-origin:left}
 .arenaGrid span{font-size:.76em;color:var(--pale)}
 .muted{color:var(--pale);opacity:.86}
 .small{font-size:.82em}
@@ -429,6 +434,110 @@ body.reduced #levelUp.show{animation:none!important;opacity:1;translate:-50% -50
  .xpCard{margin:.55em 0 .65em;padding:.5em .7em .45em}
 }
 
+/* ============================================================
+   DOPAMINE PASS — pace, chain tiers, home profile, records
+   ============================================================ */
+#homeProfile{position:absolute;right:var(--edge);top:calc(max(4.7vh,env(safe-area-inset-top),15px) + 3.4em);font-size:clamp(12px,1.55vh,22px);width:min(25em,32vw);background:#110a22d9;clip-path:var(--cut);padding:.62em 1em .6em;text-shadow:0 2px 6px #090317;pointer-events:none}
+#homeProfile .hpTop{display:flex;justify-content:space-between;gap:.7em;align-items:baseline;font:800 .92em/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em;color:#cfe8ff}
+#homeProfile .hpTop b{color:#7ef0ff;font-size:1.05em}
+#homeProfile .homeXp{height:.4em;background:#ffffff22;margin:.42em 0 .38em;transform:skew(-12deg);overflow:hidden}
+#homeProfile .homeXp i{display:block;height:100%;background:linear-gradient(90deg,#7ef0ff,#ffd45a);box-shadow:0 0 10px #7ef0ff88}
+#homeProfile small{display:block;font:600 .82em/1.3 Body,sans-serif;color:var(--pale)}
+@media(max-aspect-ratio:5/4){#homeProfile{width:min(24em,42vw)}}
+@media(max-aspect-ratio:4/5){#homeProfile{display:none}}
+@media(max-height:570px) and (orientation:landscape){#homeProfile{font-size:11px;width:25em}}
+
+/* live 3-star pace under the timer */
+#pace{position:absolute;top:calc(var(--pad) + 3.25em);left:50%;translate:-50% 0;display:flex;gap:.14em;font-size:1.08em;color:#6e5d8b;z-index:5;text-shadow:0 1px 5px #0d062fa6;pointer-events:none}
+#pace .ico{width:1em;height:1em}
+#pace .on{color:var(--yellow);filter:drop-shadow(0 0 6px #ffcc3188)}
+#pace[data-n="2"] .on{color:#ffd45a}
+#pace[data-n="1"] .on{color:#c9a04a;opacity:.8}
+#pace.bump{animation:pacePulse .4s ease-out}
+@keyframes pacePulse{0%{scale:1.35}100%{scale:1}}
+
+/* staggered result stars */
+.stars.stagger .starSlot{display:inline-flex;animation:reward .62s cubic-bezier(.25,.9,.26,1.2) backwards;animation-delay:inherit}
+.stars.stagger .starSlot .on{animation:none}
+
+/* score / chain / bar bumps */
+#score.bump,#chain.bump{animation:bump .24s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes bump{0%{scale:1.22}100%{scale:1}}
+.track.bump{animation:trackPulse .5s ease-out}
+@keyframes trackPulse{0%{box-shadow:0 0 0 2px #ffd45a,0 0 18px #ffd45acc}100%{box-shadow:0 0 0 0 #ffd45a00}}
+.track i{transition:transform .22s cubic-bezier(.2,.9,.25,1)}
+#chain[data-tier="t1"]{color:#ffe054}
+#chain[data-tier="t2"]{color:#ffb23f;background:#3a1730e8;box-shadow:0 0 16px #ff8a3a66}
+#chain[data-tier="t3"]{color:#fff;background:linear-gradient(90deg,#c32043,#ff7a2f);box-shadow:0 0 22px #ff7a2f99}
+.floater.tier1{font-size:1.58em}
+.floater.tier2{font-size:1.72em}
+.floater.tier3{font-size:1.88em}
+.floater.tier4{font-size:2.05em;color:#ffe054}
+.floater.big.tier4,.floater.big.tier3{font-size:2.25em}
+
+/* final ten seconds heartbeat */
+.timer.urgent{animation:urgentBeat 1s ease-in-out infinite}
+@keyframes urgentBeat{0%,100%{scale:1}12%{scale:1.07}26%{scale:1}}
+@media(prefers-reduced-motion:reduce){.timer.urgent{animation:none}}
+
+/* result near-miss framing */
+.nearMiss{margin:.25em 0 .5em;font-size:.95em;color:var(--pale)}
+.nearMiss b{color:#fff}
+.nearMiss.gold{color:var(--yellow);font:800 .95em/1.2 var(--display);text-transform:uppercase;letter-spacing:.04em}
+.nearMiss .gold,.gold{color:var(--yellow)}
+.newBest{margin:.2em 0 .45em;color:#7ef0ff;font-weight:600}
+.nextChapter{margin:.75em 0 .3em;padding:.55em .8em;border-left:.24em solid var(--yellow);background:#ffffff0c;font-size:.88em;line-height:1.4;color:var(--pale)}
+.nextChapter b{display:block;color:var(--yellow);font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;margin-bottom:.25em}
+.dailyLine{color:#7ef0ff;font-weight:600}
+
+/* itemized XP card + sticky result actions so nothing clips on laptops */
+.xpParts{display:flex;flex-wrap:wrap;gap:.25em .9em;margin:0 0 .45em;font-size:.72em;color:var(--pale)}
+.xpParts b{color:#7ef0ff;font-weight:800}
+#actions{position:relative;z-index:3;padding:.35em 0 .2em}
+#contents:not(:empty){margin-bottom:.55em}
+.titleMenu .list{font-size:.95em;gap:.045em}
+.titleMenu{top:47%}
+h1{margin-bottom:3.2vh}
+
+/* compact level-up banner during play */
+#levelUp.compact{top:8.8em;left:max(2.6vw,env(safe-area-inset-left),14px);right:auto;translate:0 0;max-width:52vw;text-align:left}
+#levelUp.compact .lvlCard{flex-direction:row;gap:.6em;align-items:baseline;padding:.36em 1.1em .4em;clip-path:polygon(.6em 0,100% 0,calc(100% - .6em) 100%,0 100%);box-shadow:0 0 26px #ffcc3144,inset 0 0 0 1.5px #ffcc3188;flex-wrap:wrap}
+#levelUp.compact strong{font-size:clamp(16px,1.9vw,26px)}
+#levelUp.compact .lvlKicker{font-size:clamp(9px,.95vw,12px)}
+#levelUp.compact small{margin-top:0;font-size:clamp(10px,1vw,13px)}
+#levelUp.compact.show{animation:lvlCompact 1.15s cubic-bezier(.2,.9,.25,1) forwards}
+@keyframes lvlCompact{0%{opacity:0;translate:0 18%}12%{opacity:1;translate:0 0}82%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -45%}}
+@media(max-aspect-ratio:4/5){#levelUp.compact{left:50%;top:25%;translate:-50% 0;max-width:88vw;text-align:center}}
+@media(max-height:570px) and (orientation:landscape){#levelUp.compact{top:6.6em;font-size:11px}}
+
+/* arena mastery + rival traits */
+.arenaRecord{margin:.35em 0 .4em;font-size:.92em;color:var(--pale)}
+.arenaRecord b{color:#7ef0ff}
+.medals{display:flex;flex-wrap:wrap;gap:.4em;margin:0 0 .55em}
+.medal{font:600 .74em/1.1 Body,sans-serif;padding:.28em .6em;background:#ffffff12;color:var(--pale);border-radius:2em}
+.medal.on{background:#ffcc31;color:var(--ink);font-weight:800}
+.traitChips{display:flex;flex-wrap:wrap;gap:.3em .45em;margin:.2em 0 .6em}
+.traitChip{display:inline-flex;align-items:center;gap:.35em;font:600 .7em/1.1 Body,sans-serif;background:#ffffff0e;padding:.28em .6em;color:var(--pale)}
+.traitChip i{width:.6em;height:.6em;border-radius:50%;background:var(--c);box-shadow:0 0 5px var(--c)}
+.rivalTag small{font:600 .85em/1 Body,sans-serif;color:var(--pale);letter-spacing:0;text-transform:none;margin-left:.15em}
+.standing.leadPulse{animation:leadPulse .7s ease-out}
+@keyframes leadPulse{0%{box-shadow:inset 0 0 0 2px #ffcc31,0 0 22px #ffcc3177}100%{box-shadow:inset 0 0 0 1.5px #ffcc3199}}
+#hudGoal{font-size:.92em}
+.world .count.full{color:var(--yellow)}
+#map .world .count .ico{width:.9em;height:.9em}
+
+/* readability lifts for compact HUD text */
+#panel[data-screen="lost"] #actions .choice,#panel[data-screen="won"] #actions .choice,#panel[data-screen="report"] #actions .choice{min-height:1.56em}
+@media(max-height:570px) and (orientation:landscape){
+ #hudGoal{font-size:12px}
+ #pace{top:calc(var(--pad) + 2.9em)}
+ .panelShell{padding-bottom:.3em}
+ #actions{padding:.2em 0 .25em}
+}
+@media(max-aspect-ratio:4/5){
+ #pace{top:calc(var(--pad) + 5.7em)}
+}
+
 </style>
 </head>
 <body>
@@ -468,6 +577,7 @@ body.reduced #levelUp.show{animation:none!important;opacity:1;translate:-50% -50
    <div class="topFade"></div>
    <div class="mission"><span id="hudLevel"></span><strong id="hudName"></strong><div class="track"><i id="goalFill"></i></div><div id="hudGoal"></div></div>
    <div class="timer"><svg class="ico"><use href="#ico-time"/></svg><span id="clock"></span></div>
+   <div id="pace" aria-hidden="true"></div>
    <div class="score"><span>Score</span><strong id="score"></strong><div id="chain"></div><div id="hudXp"><span id="hudLv">LV 1</span><div class="xpTrack"><i id="hudXpFill"></i></div><small id="hudXpText"></small></div></div>
    <button id="pauseBtn" class="utility" aria-label="Pause"><svg class="ico"><use href="#ico-pause"/></svg></button>
    <canvas id="radar" width="360" height="360" aria-label="Map of edible objects"></canvas>
@@ -515,6 +625,7 @@ body.reduced #levelUp.show{animation:none!important;opacity:1;translate:-50% -50
 </h1>
     <nav id="mainMenu" aria-label="Main menu" class="list"></nav>
    </div>
+   <div id="homeProfile"></div>
    <div id="homeStatus"></div>
  </section>
  <section id="map" class="screen inner" hidden>
@@ -1605,7 +1716,9 @@ const THEME_ART = THEMES.map((th, w) => th.art || { index: w, filter: 'none', gl
 const isNightTheme = th => !!(th && (th.night || ['neon', 'spooky', 'future'].includes(th.id)));
 const isWaterTheme = th => !!(th && (th.water || ['harbor', 'pirate', 'reef', 'sakura'].includes(th.id)));
 
-/* 150 new levels: levels 51–200 continue the growth curve. */
+/* 150 new levels: levels 51–200 continue the growth curve.
+   Each world opens gently then climbs in steps, so difficulty breathes. */
+const WORLD_STEPS = [0, .04, .08, .13, .18, .24, .31, .39, .48, .58];
 for (let wp = 0; wp < NEW_THEME_SPECS.length; wp++) {
   const w = BASE_WORLD_COUNT + wp;
   for (let k = 0; k < 10; k++) {
@@ -1613,7 +1726,9 @@ for (let wp = 0; wp < NEW_THEME_SPECS.length; wp++) {
     const m = wp * 10 + k;
     const N = wp < 2 ? 5 : 6;
     const sizeMul = +(1.11 + 0.24 * (m / 149)).toFixed(3);
-    const goal = +((wp < 2 ? 6.72 + 0.46 * (k / 9) : 7.35 + 2.4 * ((m - 16) / 133))).toFixed(2);
+    // Pirate Cove + Dino Valley share one continuous ladder (6.72 -> 7.35 m).
+    // Later worlds use a gentle base plus a 10-level staircase that resets each world.
+    const goal = +(wp < 2 ? 6.72 + 0.63 * (m / 19) : 7.25 + 0.12 * (wp - 2) + WORLD_STEPS[k]).toFixed(2);
     const time = Math.round(100 - 30 * (m / 149));
     LEVELS.push({
       num: n, world: w, step: k, theme: w, name: NEW_LEVEL_NAMES[wp][k],
@@ -1621,6 +1736,12 @@ for (let wp = 0; wp < NEW_THEME_SPECS.length; wp++) {
     });
   }
 }
+/* Calibrated pacing: LEVEL_TIME = clock (s), LEVEL_PAR = 3★ clear time (s).
+   3★ = clear at or under par; 2★ = within +33%; otherwise 1★.
+   Derived from greedy-route estimates + automated bot runs across all 200 levels. */
+const LEVEL_TIME=[28,26,32,35,35,35,49,42,44,49,36,36,36,40,40,40,41,46,48,51,45,46,46,48,46,46,48,50,51,51,47,45,45,48,57,51,53,53,56,54,53,54,60,65,67,65,67,68,71,76,73,71,70,68,70,71,74,74,74,73,73,73,73,73,73,70,71,71,74,76,79,81,79,76,74,74,76,79,81,82,81,78,76,76,76,78,78,79,79,78,78,76,78,76,76,76,78,78,78,76,74,73,74,74,73,74,78,81,81,79,76,76,76,76,74,74,71,73,73,76,74,74,76,78,79,81,84,87,87,82,78,74,76,78,79,79,78,79,81,82,84,85,84,79,76,74,74,76,76,76,76,79,82,85,84,82,79,78,76,76,76,78,78,81,82,82,82,82,84,84,82,81,79,78,76,78,79,81,82,82,81,79,79,78,78,76,76,78,79,84,84,82,79,79,82,85,85,85,87,93];
+const LEVEL_PAR=[16,15,18,20,20,20,28,24,25,28,22,22,22,24,24,24,25,28,29,31,27,28,28,29,28,28,29,30,31,31,30,29,29,31,37,33,34,34,36,35,34,35,39,42,43,42,43,44,46,49,47,46,45,44,45,46,48,48,48,47,47,47,47,47,47,45,46,46,48,49,51,52,51,49,48,48,49,51,52,53,52,50,49,49,49,50,50,51,51,50,50,49,50,49,49,49,50,50,50,49,48,47,48,48,47,48,50,52,52,51,49,49,49,49,48,48,46,47,47,49,48,48,49,50,51,52,54,56,56,53,50,48,49,50,51,51,50,51,52,53,54,55,54,51,49,48,48,49,49,49,49,51,53,55,54,53,51,50,49,49,49,50,50,52,53,53,53,53,54,54,53,52,51,50,49,50,51,52,53,53,52,51,51,50,50,49,49,50,51,54,54,53,51,51,53,55,55,55,56,60];
+for (let i = 0; i < LEVELS.length; i++) { LEVELS[i].time = LEVEL_TIME[i]; LEVELS[i].par = LEVEL_PAR[i]; }
 const LEVEL_COUNT = LEVELS.length;
 const WORLD_LEVELS = THEMES.map((_, w) => LEVELS.filter(l => l.world === w));
 const TOTAL_STARS = LEVELS.length * 3;
@@ -1633,7 +1754,7 @@ const TOTAL_STARS = LEVELS.length * 3;
    ============================================================ */
 function xpForNext(level) {
   const n = Math.max(0, level - 1);
-  return Math.round(240 + n * 80 + Math.pow(n, 1.5) * 10);
+  return Math.round(240 + n * 45 + Math.pow(n, 1.5) * 6);
 }
 function profileFromXp(xp) {
   let level = 1, left = Math.max(0, Math.floor(xp || 0));
@@ -1674,10 +1795,48 @@ const SKINS = [
   { id: 'emerald', name: 'Emerald Rift', minLevel: 5, colors: { cAura: [.01, .2, .12], cA: [.05, 1.35, .65], cB: [.03, .85, .45], cC: [.8, 2.0, 1.6], cD: [.35, 1.5, .9] } },
   { id: 'inferno', name: 'Inferno', minLevel: 8, colors: { cAura: [.28, .06, .01], cA: [1.7, .25, .03], cB: [1.0, .12, .01], cC: [2.4, 1.4, .6], cD: [1.8, .45, .08] } },
   { id: 'storm', name: 'Storm Surge', minLevel: 12, colors: { cAura: [.02, .1, .26], cA: [.08, .5, 1.6], cB: [.04, .32, 1.0], cC: [.8, 1.7, 2.4], cD: [.3, .85, 1.7] } },
-  { id: 'prism', name: 'Prism', minLevel: 18, colors: { cAura: [.12, .12, .14], cA: [1.1, 1.1, 1.2], cB: [.7, .7, .85], cC: [2.2, 2.2, 2.4], cD: [1.3, 1.3, 1.5] } }
+  { id: 'prism', name: 'Prism', minLevel: 18, colors: { cAura: [.12, .12, .14], cA: [1.1, 1.1, 1.2], cB: [.7, .7, .85], cC: [2.2, 2.2, 2.4], cD: [1.3, 1.3, 1.5] } },
+  // Star-gated rewards keep the unlock cadence alive long after level 18.
+  { id: 'cinder', name: 'Cinder Crown', minStars: 30, colors: { cAura: [.26, .08, .02], cA: [1.7, .55, .08], cB: [1.0, .28, .03], cC: [2.4, 1.6, .7], cD: [1.8, .7, .15] } },
+  { id: 'tide', name: 'Tidecaller', minStars: 75, colors: { cAura: [.01, .12, .2], cA: [.08, 1.1, 1.5], cB: [.04, .7, 1.0], cC: [.8, 1.9, 2.3], cD: [.3, 1.1, 1.5] } },
+  { id: 'aurora', name: 'Aurora Bloom', minStars: 150, colors: { cAura: [.02, .18, .12], cA: [.35, 1.45, .75], cB: [.15, .8, .9], cC: [1.1, 2.2, 1.6], cD: [.8, 1.5, 1.2] } },
+  { id: 'singularity', name: 'Singularity', minStars: 300, colors: { cAura: [.14, .14, .18], cA: [1.3, 1.25, 1.5], cB: [.85, .8, 1.0], cC: [2.4, 2.3, 2.6], cD: [1.5, 1.45, 1.7] } },
+  // One master well per world for 3-starring every level in it.
+  ...THEMES.map((th, w) => ({ id: 'master_' + w, name: th.name + ' Master', minLevel: 1, minWorld: w, colors: rivalColors(th.hole || '#9c7dff', 1) }))
 ];
 const skinById = id => SKINS.find(s => s.id === id) || SKINS[0];
-const unlockedSkins = level => SKINS.filter(s => level >= s.minLevel);
+function masteredWorlds() {
+  const set = new Set();
+  for (let w = 0; w < WORLD_LEVELS.length; w++) {
+    const wl = WORLD_LEVELS[w];
+    if (wl.length && wl.every(l => (save.stars[l.num] || 0) >= 3)) set.add(w);
+  }
+  return set;
+}
+function unlockedSkins(level, stars = 0, mastered = null) {
+  return SKINS.filter(s => level >= (s.minLevel || 1) && stars >= (s.minStars || 0) && (s.minWorld == null || (mastered && mastered.has(s.minWorld))));
+}
+function playerSkins() {
+  const p = profileFromXp(save.xp || 0);
+  return unlockedSkins(p.level, totalStars(), masteredWorlds());
+}
+function nextSkinUnlock(p, stars, mastered) {
+  for (const s of SKINS) {
+    if (p.level >= (s.minLevel || 1) && stars >= (s.minStars || 0) && (s.minWorld == null || mastered.has(s.minWorld))) continue;
+    if (s.minWorld != null) {
+      const wl = WORLD_LEVELS[s.minWorld];
+      const missing = wl.reduce((a, l) => a + Math.max(0, 3 - (save.stars[l.num] || 0)), 0);
+      return { name: s.name, text: `Next: ${s.name} · 3★ all ${THEMES[s.minWorld].name} levels (${missing}★ to go)` };
+    }
+    if (s.minStars) return { name: s.name, text: `Next: ${s.name} · ${s.minStars}★ (${Math.max(0, s.minStars - stars)} to go)` };
+    let need = 0;
+    for (let lv = p.level; lv < s.minLevel; lv++) need += xpForNext(lv);
+    need = Math.max(0, need - p.xp);
+    return { name: s.name, text: `Next: ${s.name} at Lv ${s.minLevel} — ${number(need)} XP to go` };
+  }
+  return null;
+}
+function xpToNextLevel(p) { return Math.max(0, p.need - p.xp); }
 
 function setHoleUniforms(uniforms, colors) {
   if (!uniforms) return;
@@ -1750,7 +1909,12 @@ function updateXPUI() {
   if (hudFill) hudFill.style.width = (p.pct * 100).toFixed(1) + '%';
   if (hudText) hudText.textContent = number(p.xp) + ' / ' + number(p.need) + ' XP';
   const homeProfile = $('homeProfile');
-  if (homeProfile) homeProfile.innerHTML = `<span>Level ${p.level} · ${rank.name}</span><div class="homeXp"><i style="width:${(p.pct * 100).toFixed(1)}%"></i></div><small>${number(p.xp)} / ${number(p.need)} XP</small><strong id="homeLevel">LV ${p.level}</strong>`;
+  if (homeProfile) {
+    const stars = totalStars(), mastered = masteredWorlds(), next = nextSkinUnlock(p, stars, mastered);
+    homeProfile.innerHTML = `<div class="hpTop"><span>Level ${p.level} · ${rank.name}</span><b id="homeLevel">LV ${p.level}</b></div>
+      <div class="homeXp"><i style="width:${(p.pct * 100).toFixed(1)}%"></i></div>
+      <small>${number(p.xp)} / ${number(p.need)} XP${next ? ' · ' + next.text : ' · All styles unlocked'}</small>`;
+  }
 }
 
 let levelUpQueue = [], levelUpBusy = false;
@@ -1765,29 +1929,33 @@ function showNextLevelUp() {
   levelUpBusy = true;
   const info = levelUpQueue.shift();
   const fresh = info.skins || [];
-  el.innerHTML = `<div class="lvlCard">
-    <span class="lvlKicker">Level up</span>
-    <strong>Level ${info.level}</strong>
-    <em>${info.rank.name}</em>
-    ${fresh.length ? `<small>New well style unlocked · ${fresh.map(s => s.name).join(' + ')}</small>` : '<small>Keep swallowing. The Hum is getting louder.</small>'}
-  </div>`;
+  // During play the full card would cover the chase; show a compact banner instead.
+  const compact = ['playing', 'closing'].includes(state);
+  el.classList.toggle('compact', compact);
+  if (compact) {
+    el.innerHTML = `<div class="lvlCard">
+      <span class="lvlKicker">Level up</span>
+      <strong>Lv ${info.level}</strong>
+      ${fresh.length ? `<small>New style · ${fresh.map(s => s.name).join(' + ')}</small>` : ''}
+    </div>`;
+  } else {
+    el.innerHTML = `<div class="lvlCard">
+      <span class="lvlKicker">Level up</span>
+      <strong>Level ${info.level}</strong>
+      <em>${info.rank.name}</em>
+      ${fresh.length ? `<small>New well style unlocked · ${fresh.map(s => s.name).join(' + ')}</small>` : '<small>Keep swallowing. The Hum is getting louder.</small>'}
+    </div>`;
+  }
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   if (typeof sfx !== 'undefined') {
-    sfx.levelUp(info.level);
-    if (fresh.length) setTimeout(() => sfx.skinUnlock(), 360);
+    if (!compact) sfx.levelUp(info.level);
+    if (fresh.length) setTimeout(() => sfx.skinUnlock(), compact ? 180 : 360);
   }
-  if (fresh.length) {
-    const hold = 2250;
-    setTimeout(() => {
-      el.classList.remove('show');
-      setTimeout(showNextLevelUp, 130);
-    }, hold);
-  } else {
-    setTimeout(() => {
-      el.classList.remove('show');
-      setTimeout(showNextLevelUp, 130);
-    }, 1680);
-  }
+  const hold = compact ? 950 : fresh.length ? 2250 : 1680;
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(showNextLevelUp, 130);
+  }, hold);
 }
 
 /* Story unlock rules shared by the journal and chapter panels. */
@@ -2854,7 +3022,23 @@ const $ = id => document.getElementById(id);
 const canvas=$('scene'), isTouch=matchMedia('(pointer:coarse)').matches;
 const PITCH=9.2, ROAD_W=2.2, BLOCK_W=PITCH-ROAD_W;
 const Y_LOT=.145, Y_WALK=.11, Y_ROAD=.04, Y_HOLE=.174;
-const yaw=.557, pitch=.875, CY=Math.cos(yaw), SY=Math.sin(yaw), SP=Math.sin(pitch), CP=Math.cos(pitch);
+const CAM_YAW=.557, pitch=.875, SP=Math.sin(pitch), CP=Math.cos(pitch);
+// Camera yaw is mutable so the 3D view can orbit while input and radar stay screen-aligned.
+let yaw=CAM_YAW, CY=Math.cos(yaw), SY=Math.sin(yaw);
+function setYaw(v){yaw=v;CY=Math.cos(yaw);SY=Math.sin(yaw);}
+const VIEW_3D={pitch:.44,fov:39,height:1.26}, VIEW_25D={pitch:.8,fov:34,height:1};
+let viewMode='3d', camYawTarget=CAM_YAW, camKick=0, hitStop=0;
+function setViewMode(m){
+  viewMode=m==='2.5d'?'2.5d':'3d';
+  if(viewMode==='2.5d')camYawTarget=CAM_YAW;else camYawTarget=yaw;
+  if(typeof save!=='undefined'){save.view=viewMode;if(typeof persist==='function')persist();}
+  needsRepaint=true;
+}
+function toggleViewMode(){
+  setViewMode(viewMode==='3d'?'2.5d':'3d');
+  if(typeof notify==='function')notify('View · '+(viewMode==='3d'?'3D':'2.5D'));
+  return viewMode;
+}
 const screenX=(x,z)=>x*CY-z*SY, screenY=(x,z)=>(x*SY+z*CY)*SP;
 const input={x:0,y:0}, hole={x:0,z:0,r:START_R,rTarget:START_R,vx:0,vz:0},camFocus={x:0,z:0,r:START_R};
 let state='home', sceneMode='menu',mode='campaign', currentLevel=1,botOn=false;
@@ -2865,7 +3049,7 @@ let camPitch=CAM_PITCH, camRoll=0, camDist=30, camLookY=.18;
 const cutRay={value:new THREE.Vector2(.49,.79)};
 let objects=[],falling=[],spinners=[],objectSeq=0,levelInfo={};
 let elapsed=0,timeLeft=0,score=0,streak=0,lastEatAt=-99,totalEaten=0,buildingsEaten=0;
-let holePulse=0,shake=0,swirlTime=0,pulseCooldown=0,magnet=0,round=1,roundEaten=0,maxChain=0;
+let holePulse=0,shake=0,swirlTime=0,pulseCooldown=0,magnet=0,round=1,roundEaten=0,maxChain=0,chainBroken=false,pulseWasCooling=false,clockHold=false;
 const field={value:new THREE.Vector4(0,0,.72,0)}, lightClock={value:0};
 const paletteCache=new Map(), unitGeometry=new Map();
 function M(type,hex){
@@ -2911,8 +3095,8 @@ cityMaterial.onBeforeCompile=shader=>{
     if(wPos.y>.22 && well.z>.1){
       vec2 under=coord-cutRay*(wPos.y-.174)-well.xy;
       float gap=length(under)/well.z;
-      if(gap<1.27 && length(coord-well.xy)>well.z*.64){
-        float keep=smoothstep(.93,1.27,gap);
+      if(gap<1.14 && length(coord-well.xy)>well.z*.8){
+        float keep=smoothstep(.98,1.14,gap);
         if(keep<.01||keep<hash21(floor(gl_FragCoord.xy))) discard;
       }
     }
@@ -2939,7 +3123,11 @@ cityMaterial.onBeforeCompile=shader=>{
       }
     }
   `).replace('#include <opaque_fragment>',`
-    if(kind>2.5&&kind<3.5) outgoingLight=diffuseColor.rgb*1.67+.012;
+    if(kind>2.5&&kind<3.5){
+      outgoingLight=diffuseColor.rgb*1.67+.012;
+      float gd=length(wPos.xz-well.xy)/max(.001,well.z);
+      outgoingLight*=1.+1.5*(1.-smoothstep(1.,3.2+well.w*2.,gd))*(.62+.38*sin(seconds*4.5+wPos.y*2.5));
+    }
     if(kind>.5 && kind<2.5){
        float side=abs(dot(N,vec3(.48,.73,.48)));
        float windowStripe=smoothstep(.93,1.,sin((edgeUV.y+edgeUV.x*.51)*6.283));
@@ -3123,30 +3311,49 @@ function renderScene(){
   }else renderer.render(scene,camera);
 }
 function updateGameCamera(dt,snap=false){
+  const is3d=viewMode==='3d';
+  // 3D view: orbit the camera with Q/E, the right stick or the left/right bumpers.
+  if(is3d&&!snap&&dt>0){
+    let yr=0;
+    if(typeof keys!=='undefined'&&keys)yr=(keys.has('KeyQ')?1:0)-(keys.has('KeyE')?1:0);
+    if(!yr&&typeof padYaw==='number')yr=padYaw;
+    if(yr)camYawTarget+=clamp(yr,-1,1)*dt*1.85;
+  }
+  if(is3d){
+    const dy=camYawTarget-yaw;
+    if(snap)setYaw(camYawTarget);
+    else if(Math.abs(dy)>1e-4)setYaw(yaw+dy*(1-Math.exp(-dt*6.5)));
+  }else if(Math.abs(yaw-CAM_YAW)>1e-4){
+    if(snap||dt<=0)setYaw(CAM_YAW);else setYaw(yaw+(CAM_YAW-yaw)*(1-Math.exp(-dt*6.5)));
+  }
   const response=snap?1:1-Math.exp(-dt*7.8);
   camFocus.x+=(hole.x+hole.vx*.12-camFocus.x)*response;
   camFocus.z+=(hole.z+hole.vz*.12-camFocus.z)*response;
   camFocus.r+=(hole.r-camFocus.r)*(snap?1:1-Math.exp(-dt*3.65));
   const aspect=viewW/viewH;
-  const growth=7.75+3.24*camFocus.r;
+  const growth=(7.75+3.24*camFocus.r)*(is3d?VIEW_3D.height:1);
   let targetH=growth;
   if(mode==='rival'&&levelInfo.roadHalf){
     // Rival arenas start close enough to read your own well, then pull back as the city wakes up.
     const span=levelInfo.roadHalf*2+2.5;
     const targetR=rivalCfg.format==='race'?levelInfo.goal:START_R+5.5;
     const prog=clamp((camFocus.r-START_R)/Math.max(.6,targetR-START_R),0,1);
-    targetH=Math.max(growth,span*(.45+.21*prog));
+    targetH=Math.max(targetH,span*(.45+.21*prog)*(is3d?1.18:1));
   }
+  camKick*=Math.exp(-dt*7.5);
+  targetH*=clamp(1+camKick,.82,1.14);
   const targetHAdjusted=targetH*Math.max(1,Math.min(mode==='rival'?2.25:2.3,.93/aspect));
-  if(snap)worldHeight=targetHAdjusted;else worldHeight+=(targetHAdjusted-worldHeight)*(1-Math.exp(-dt*2.9));
-  const speed=Math.hypot(hole.vx,hole.vz),maxSpeed=5.3+hole.r*.98;
+  if(snap)worldHeight=targetHAdjusted;else worldHeight+=(targetHAdjusted-worldHeight)*(1-Math.exp(-dt*(is3d?3.4:2.9)));
+  const speed=Math.hypot(hole.vx,hole.vz),maxSpeed=5.3+hole.r*1.4;
   const rush=clamp(speed/(maxSpeed+.01),0,1);
   shake*=Math.exp(-dt*9);
   const reduced=save.reduced;
   // A perspective lens, living pitch and FOV kick give the city real depth.
-  const wantPitch=CAM_PITCH-(reduced?0:.028*rush+.012*Math.min(1,holePulse)) + (reduced?0:.018*Math.sin(swirlTime*.27));
+  const basePitch=is3d?VIEW_3D.pitch:VIEW_25D.pitch;
+  const wantPitch=basePitch-(reduced?0:(is3d?.06:.028)*rush+(is3d?.022:.012)*Math.min(1,holePulse)) + (reduced?0:(is3d?.032:.018)*Math.sin(swirlTime*(is3d?.31:.27)));
   camPitch+=(wantPitch-camPitch)*(snap?1:1-Math.exp(-dt*3.2));
-  const fov=Math.max(28,CAM_FOV+(reduced?0:rush*2.1+holePulse*2.8));
+  const baseFov=is3d?VIEW_3D.fov:VIEW_25D.fov;
+  const fov=Math.max(26,baseFov+(reduced?0:rush*(is3d?3.4:2.1)+holePulse*(is3d?3.8:2.8)));
   camera.fov+=(fov-camera.fov)*(snap?1:1-Math.exp(-dt*6));
   camera.aspect=aspect;
   camDist=(worldHeight*.5)/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
@@ -3155,18 +3362,18 @@ function updateGameCamera(dt,snap=false){
   const fx=camFocus.x+hole.vx*.10+sx, fz=camFocus.z+hole.vz*.10+sz;
   const cy=Math.cos(camPitch),sy=Math.sin(camPitch);
   // Slight orbiting swing keeps the diorama alive without changing input axes.
-  const drift=reduced?0:.018*Math.sin(swirlTime*.21);
+  const drift=reduced?0:(is3d?.05:.018)*Math.sin(swirlTime*.21);
   const dx=SY*cy+CY*drift, dz=CY*cy-SY*drift;
   camera.position.set(fx+dx*camDist,.18+sy*camDist,fz+dz*camDist);
   camLookY=.18;
   camera.up.set(0,1,0);
   camera.lookAt(fx,camLookY,fz);
-  const wantRoll=reduced?0:clamp((hole.vx*CY-hole.vz*SY)/maxSpeed,-1,1)*.017;
+  const wantRoll=reduced?0:clamp((hole.vx*CY-hole.vz*SY)/maxSpeed,-1,1)*(is3d?.026:.017);
   camRoll+=(wantRoll-camRoll)*(snap?1:1-Math.exp(-dt*4));
   camera.rotateZ(camRoll);
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
   cutRay.value.set(SY,CY).multiplyScalar(cy/sy);
-  if(scene.fog){scene.fog.near=camDist*1.5;scene.fog.far=camDist*4.2}
+  if(scene.fog){scene.fog.near=camDist*(is3d?.9:1.5);scene.fog.far=camDist*(is3d?3.6:4.2)}
   if(motes){
     motes.visible=!save.reduced&&save.quality!=='Performance';
     motes.material.uniforms.scale.value=canvas.height/worldHeight;
@@ -3184,7 +3391,7 @@ function clearLevel(){
   if(typeof clearRivalWorld==='function')clearRivalWorld();
   if(typeof clearCrowd==='function')clearCrowd();
   if(typeof clearShockwaves==='function')clearShockwaves();
-  objects=[];falling=[];spinners=[];objectSeq=0;
+  objects=[];falling=[];spinners=[];objectSeq=0;camKick=0;hitStop=0;
 }
 
 
@@ -3685,6 +3892,9 @@ function makeWell(){
         float alpha=1.-smoothstep(.995,1.49,r);
         float sparks=pow(max(0.,sin(a*31.+t*2.5+sin(r*6.))),16.)*gauss(r-1.13-.12*sin(a*5.-t),800.);
         col+=cC*.85*sparks;
+        // Inward rim flash on every gulp so small bites still ping the well.
+        float rim=pulse*(gauss(r-.995,1500.)*.9+gauss(r-1.06,520.)*.55);
+        col+=cD*rim*1.5+cC*rim*.35;
         if(pull>0.){
           float wave=gauss(r-(1.+(1.-pull)*1.65),75.)*sqrt(pull);
           float suction=pow(.5+.5*sin(a*15.+r*3.-t*4.),10.)*pull*(1.-smoothstep(1.,2.6,r))*smoothstep(.85,1.,r);
@@ -3724,26 +3934,27 @@ function updateShockwaves(dt){
   }
 }
 function updateWell(dt){
-  holePulse*=Math.exp(-dt*5.5);
-  const rr=hole.r*(1+holePulse*.044);
+  holePulse*=Math.exp(-dt*7.5);
+  const rr=hole.r*(1+holePulse*(.06+.03*Math.min(1,hole.r/3)));
   well.position.set(hole.x,Y_HOLE,hole.z);
   well.scale.setScalar(rr);
   wellMat.uniforms.pulse.value=holePulse;
   wellMat.uniforms.pull.value=magnet;
   field.value.set(hole.x,hole.z,rr,magnet);
   lightClock.value=swirlTime;
-  updateMarkers();
+  updateMarkers(dt);
   updateSparks(dt);
   updateShockwaves(dt);
 }
 function clearSparks(){debris.length=0;shards.count=0}
 function burst(o){
   const big=o.kind==='building';
-  const n=save.reduced?0:big?24:7;
+  const heavy=big||o.r>=.8||o.type==='taxi';
+  const n=save.reduced?0:heavy?Math.round(15+Math.min(20,o.r*8)):Math.round(5+o.r*5);
   for(let k=0;k<n;k++){
-    if(debris.length>=192)debris.shift();
+    if(debris.length>=200)debris.shift();
     debris.push({angle:Math.random()*TAU,r:(.68+Math.random()*.48)*hole.r,t:0,dur:.34+Math.random()*.54,
-      height:(.35+Math.random())*(big?1.55:.8),s:(.02+Math.random()*.045)*(big?1.6:1),
+      height:(.35+Math.random())*(heavy?1.5:.8),s:(.02+Math.random()*.045)*(heavy?1.5+.4*Math.min(1,o.r):1),
       color:pick(['#ffd04b','#ffd5a1','#deb8ff','#903cff','#ffffff'],Math.random)});
   }
 }
@@ -3772,6 +3983,7 @@ function makeMarkers(){
   // Instance colours identify a locked object, a bite, or a time bonus.
   const plane=new THREE.PlaneGeometry(2,2);
   plane.rotateX(-Math.PI/2);
+  // tint: r = cab, g = newly-edible flash, b = edible.
   const mat=new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,uniforms:{time:lightClock},
     vertexShader:`varying vec2 p;varying vec3 tint;
@@ -3781,13 +3993,19 @@ function makeMarkers(){
         float ang=time*(.42+(tint.r+tint.g)*.75);
         vec2 q=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*p;
         float r=length(q);
-        float a=(1.-smoothstep(.06,.89,r))*.48;
-        float edge=(1.-smoothstep(.016,.043,abs(r-.69)))*tint.b;
-        edge*=.86+.14*sin(time*4.2+r*3.);
+        float on=step(.5,tint.b);
+        float a=(1.-smoothstep(.06,.89,r))*(.34+.2*on)+tint.g*(1.-smoothstep(.0,.95,r))*.24;
+        float edge=1.-smoothstep(.016,.043,abs(r-mix(.806,.69,on)));
         float parts=smoothstep(.0,.24,cos(atan(q.y,q.x)*4.));
-        float ring=edge*max(parts,tint.r);
-        vec3 color=mix(vec3(.023,.005,.046),mix(vec3(.66,.94,1.),vec3(1.7,.83,.054),tint.r),ring);
-        gl_FragColor=vec4(color,max(a,ring*.85));
+        // Locked targets keep a quiet dashed neutral ring; edible ones rotate bright.
+        float locked=(1.-on)*max(parts,.02)*.62;
+        float live=on*max(parts,tint.r)*.95;
+        float ring=edge*max(live,locked)*(.82+.18*sin(time*4.2+r*3.));
+        vec3 ringCol=mix(vec3(.66,.62,.84),vec3(.66,.94,1.),on);
+        ringCol=mix(ringCol,vec3(1.7,.83,.054),tint.r);
+        ringCol=mix(ringCol,vec3(1.9,1.7,1.5),step(.5,tint.g));
+        vec3 color=mix(vec3(.023,.005,.046),ringCol,ring);
+        gl_FragColor=vec4(color,max(a,ring*.86));
         #include <colorspace_fragment>
       }`
   });
@@ -3795,24 +4013,28 @@ function makeMarkers(){
   markers.frustumCulled=false;markers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   markers.renderOrder=1;levelRoot.add(markers);
 }
-function updateMarkers(){
+function updateMarkers(dt=0){
   let j=0;
   dummy.rotation.set(0,0,0);
   for(const o of objects){
     const cab=o.type==='taxi';
-    const r=o.r*1.77;
+    const edible=o.r<=hole.r*.96;
+    if(edible&&!o._edible){o._edible=true;o._flash=.85;}
+    else if(!edible)o._edible=false;
+    if(o._flash>0)o._flash=Math.max(0,o._flash-dt*3.1);
+    const r=o.r*(cab?1.77:1.77+(o._flash||0)*.22);
     dummy.position.set(o.x,o.y0+.012,o.z);dummy.scale.set(r,1,r);dummy.updateMatrix();
     markers.setMatrixAt(j,dummy.matrix);
     const visible=save.targets||cab;
-    markers.setColorAt(j,dustColor.setRGB(cab?1:0,0,visible&&o.r<=hole.r*.96?1:0));j++;
+    markers.setColorAt(j,dustColor.setRGB(cab?1:0,o._flash||0,visible&&(edible||cab)?1:0));j++;
   }
   markers.count=j;markers.instanceMatrix.needsUpdate=true;
   if(markers.instanceColor)markers.instanceColor.needsUpdate=true;
 }
 function gravityPulse(){
   if(state!=='playing'||pulseCooldown>0)return;
-  pulseCooldown=7;magnet=1;
-  holePulse=1;vibrate(30);tone(248,.52,'sine',.36,0,44);noiseBurst(.34,.15,1400);
+  pulseCooldown=7;magnet=1;pulseWasCooling=true;
+  holePulse=1;vibrate(30);
   shockwave(hole.x,hole.z,'#d18aff',hole.r*3.1,1.1);
   if(typeof sfx!=='undefined'&&sfx.pulse)sfx.pulse();
   $('tip').textContent='';
@@ -3838,11 +4060,10 @@ function moveTargets(dt){
 // physics.js
 function updatePlaying(dt) {
   moveTargets(dt);
-  elapsed += dt;
-  timeLeft -= dt;
+  if (!clockHold) { elapsed += dt; timeLeft -= dt; }
 
   const r = hole.r;
-  const sp = 5.3 + r * 0.98;
+  const sp = 5.3 + r * 1.4;
   const mag = Math.hypot(input.x, input.y);
   const sc = mag > 1 ? 1 / mag : 1;
   const tx = input.x * sc * sp, tz = input.y * sc * sp;
@@ -3855,23 +4076,33 @@ function updatePlaying(dt) {
   if (hole.x < -b) { hole.x = -b; hole.vx = 0; } else if (hole.x > b) { hole.x = b; hole.vx = 0; }
   if (hole.z < -b) { hole.z = -b; hole.vz = 0; } else if (hole.z > b) { hole.z = b; hole.vz = 0; }
 
-  // the hole visual catches up to its new area
+  // the hole visual catches up to its new area (the first 35% lands instantly as a gulp)
   hole.r += (hole.rTarget - hole.r) * (1 - Math.exp(-dt * 6.5));
   if (Math.abs(hole.rTarget - hole.r) < 0.0015) hole.r = hole.rTarget;
 
-  // swallow anything that fits
+  // the gravity pulse wave leads its pull: reach matches the visible expanding ring
   const eatLimit = hole.r * 0.96;
-  const reach = hole.r * (.98 + (magnet>0 ? 1.7*Math.sin(magnet*Math.PI) : 0));
+  const reach = hole.r * (.98 + (magnet > 0 ? 1.67 * (1 - magnet) : 0));
+  updateSuction(dt, eatLimit, reach);
   for (let i = objects.length - 1; i >= 0; i--) {
     const o = objects[i];
     if (o.r > eatLimit) continue;
     const dx = o.x - hole.x, dz = o.z - hole.z;
     const dist = Math.sqrt(dx * dx + dz * dz);
-    if (dist < reach - o.r * 0.1) {
+    if (dist < reach + o.r * 0.32) {
       swallow(o, i);
       if (state !== 'playing') break;
     }
   }
+
+  // chain lapse feedback: a short descending fizzle instead of silent decay
+  if (streak > 1 && !chainBroken && elapsed - lastEatAt >= 2.1) {
+    chainBroken = true;
+    if (streak >= 4) { sfx.chainBreak(); vibrate(6); }
+  }
+  // pulse recharge cue
+  if (pulseCooldown <= 0 && pulseWasCooling) { pulseWasCooling = false; sfx.pulseReady(); vibrate(12); }
+  else if (pulseCooldown > 0) pulseWasCooling = true;
 
   if(mode==='rival'&&typeof updateRivals==='function'&&state==='playing')updateRivals(dt);
   if(mode==='rival'&&state==='playing'&&objects.length===0&&typeof finishRivalRound==='function')finishRivalRound('empty');
@@ -3883,10 +4114,32 @@ function updatePlaying(dt) {
   }
 }
 
+// Ease nearby edible objects toward the rim before they fall in. Render-only:
+// gameplay positions (o.x/o.z) never change, so simulation stays deterministic.
+function updateSuction(dt, eatLimit, reach) {
+  const k = 1 - Math.exp(-dt * 9.5);
+  const horizon = Math.max(reach * 1.35, hole.r * 2.4);
+  for (const o of objects) {
+    const dx = hole.x - o.x, dz = hole.z - o.z;
+    const dist = Math.hypot(dx, dz) || 1e-4;
+    let tx = 0, tz = 0;
+    if (o.r <= eatLimit && dist < horizon) {
+      const want = Math.min(Math.max(0, dist - reach * .62), (horizon - dist) * .42) * (magnet > 0 ? 1 : .62);
+      tx = dx / dist * want; tz = dz / dist * want;
+    }
+    o.pullX = (o.pullX || 0) + (tx - (o.pullX || 0)) * k;
+    o.pullZ = (o.pullZ || 0) + (tz - (o.pullZ || 0)) * k;
+    if (!o.pullX && !o.pullZ) continue;
+    o.group.position.x = o.x + o.pullX;
+    o.group.position.z = o.z + o.pullZ;
+  }
+}
+
 function swallow(o, idx) {
   o.alive = false;
   objects.splice(idx, 1);
   if (elapsed - lastEatAt < 2.1) streak++; else streak = 1;
+  chainBroken = false;
   lastEatAt = elapsed;
   const mult = 1 + Math.min(streak - 1, 10) * 0.1;
   const base = Math.round((o.kind === 'building' ? 28 : 8) + o.r * o.r * 72);
@@ -3904,27 +4157,36 @@ function swallow(o, idx) {
   burst(o);
   score += pts; totalEaten++;
   if (o.kind === 'building') buildingsEaten++;
+  // gulp: a chunk of the growth lands immediately so every bite visibly swells the well
+  const before = hole.rTarget;
   hole.rTarget = Math.sqrt(hole.rTarget * hole.rTarget + GROW_K * o.r * o.r);
+  hole.r += (hole.rTarget - before) * 0.35;
   const xpGain=addXP(Math.max(2,Math.round(pts/22)+Math.round(o.r*2.5)));
 
-  const big = o.kind === 'building' && o.r >= 1.05;
+  const bigFall = o.kind === 'building' && o.r >= 1.05;
   const dur = Math.min(.9,.46+o.r*.15)+(taxi?.16:0);
   const tilt = (o.kind === 'building' ? 0.55 : 0.85) * (0.6 + Math.random() * 0.6);
   o.fall = {
-    t: 0, dur, x0: o.x, z0: o.z, y0: o.group.position.y, rot: o.rot,
+    t: 0, dur, x0: o.x + (o.pullX || 0), z0: o.z + (o.pullZ || 0), y0: o.group.position.y, rot: o.rot,
     rx: (hole.z-o.z)/hole.r*tilt+(taxi?1.27:0), rz: (o.x-hole.x)/hole.r*tilt,
-    spin: (Math.random() - 0.5) * 2.2, s: o.s, h: o.h, big
+    spin: (Math.random() - 0.5) * 2.2, s: o.s, h: o.h, big: bigFall
   };
   falling.push(o);
 
-  holePulse = Math.min(1, holePulse + (o.kind === 'building' ? 0.65 : 0.2));
-  if (big) {
-    shake = Math.min(0.55, shake + 0.2 + o.r * 0.05);
-    vibrate(o.r > 1.8 ? 28 : 14);
-    shockwave(o.x, o.z, o.type === 'taxi' ? '#ffd45a' : '#ffcf8a', 1.2 + o.r * 1.2, 1.4);
-  } else if (o.kind === 'prop' && o.r > .55) {
-    shockwave(o.x, o.z, '#cf9aff', .7 + o.r, .55);
+  // Every bite kicks: size-scaled pulse, zoom punch, shake, shards and shockwave.
+  const building = o.kind === 'building';
+  const heavy = building || o.r >= .8 || taxi;
+  holePulse = Math.min(1.35, holePulse + (building ? 1 : Math.min(.62, .26 + o.r * .32)));
+  camKick = Math.min(.09, camKick + (heavy ? .036 + o.r * .02 : .012 + o.r * .02));
+  if (heavy) {
+    shake = Math.min(0.7, shake + 0.12 + o.r * 0.07);
+    vibrate(o.r > 1.8 ? 28 : o.r > 1.1 ? 18 : 11);
+    shockwave(o.x, o.z, taxi ? '#ffd45a' : '#ffcf8a', .8 + o.r * 1.7, .85 + o.r * .45);
+  } else if (o.r > .5) {
+    shockwave(o.x, o.z, '#cf9aff', .55 + o.r * 1.1, .45);
   }
+  if (o.r >= .9) hitStop = Math.max(hitStop, Math.min(.11, .035 + o.r * .025));
+  if (building && typeof startleCrowd === 'function') startleCrowd(o.x, o.z, 4.2 + o.r * 1.5);
   onEatFX(o, pts, mult, base, streak, xpGain);
 
   if (mode==='campaign' && hole.rTarget >= levelInfo.goal - 0.0005) {
@@ -3957,7 +4219,6 @@ function updateFalling(dt) {
     }
   }
 }
-
 
 
 // crowd.js
@@ -4094,6 +4355,17 @@ function startTumble(h,hol){
   sfx.scream(.17,Math.floor(Math.random()*6),.88+h.scale*.22);
   sfx.tumble();
   if(typeof spawnScreamBubble==='function')spawnScreamBubble(h.x,h.z,'WAAAAH!','pink');
+}
+/* A big building going down startles walkers near it and briefly lifts the scream cap. */
+function startleCrowd(x,z,radius){
+  let n=0;
+  for(const h of humans){
+    if(h.state!=='walk')continue;
+    if(Math.hypot(h.x-x,h.z-z)>radius)continue;
+    h.state='panic';h.panicT=3.1+Math.random()*2.6;h.fleeSide=Math.random()<.5?-1:1;h.yellCd=0;
+    if(n<3&&screamTokens>0){screamTokens=Math.min(6,screamTokens+1);tryYell(h,1,true);n++;}
+  }
+  if(n)screamTokens=Math.min(6,screamTokens+2);
 }
 function tryYell(h,prox,force=false){
   if(!force&&h.yellCd>0)return;
@@ -4256,13 +4528,13 @@ function setCrowdPart(mesh,idx,px,py,pz,rx,ry,rz,sx,sy,sz){
    Every well competes for the same objects in real time.
    ============================================================ */
 const RIVAL_DEFS = [
-  { name: 'Blaze', color: '#ff5a5a' },
-  { name: 'Munch', color: '#ffb23f' },
-  { name: 'Fizz', color: '#ffe066' },
-  { name: 'Sprout', color: '#6bff8a' },
-  { name: 'Nibbles', color: '#4de3ff' },
-  { name: 'Riptide', color: '#6b8cff' },
-  { name: 'Nova', color: '#d06bff' }
+  { name: 'Blaze', color: '#ff5a5a', trait: 'Quick', desc: '+7% speed', speed: 1.07 },
+  { name: 'Munch', color: '#ffb23f', trait: 'Wide', desc: '+14% reach', reach: 1.14 },
+  { name: 'Fizz', color: '#ffe066', trait: 'Live wire', desc: 'pulses 28% more often', pulseCd: .72 },
+  { name: 'Sprout', color: '#6bff8a', trait: 'Vine', desc: '+9% growth', grow: 1.09 },
+  { name: 'Nibbles', color: '#4de3ff', trait: 'Cab hound', desc: '+120 pts per cab', taxiBonus: 120 },
+  { name: 'Riptide', color: '#6b8cff', trait: 'Tide', desc: '+4% speed, +12% reach', speed: 1.04, reach: 1.12 },
+  { name: 'Nova', color: '#d06bff', trait: 'Supernova', desc: 'huge pulses, 22% faster recharge', pulseCd: .78, pulsePower: 1.25 }
 ];
 const RIVAL_FORMATS = {
   race: { id: 'race', name: 'First to Goal', short: 'First to goal', desc: 'Race every rival to the target radius. First well to reach it wins — or the biggest well when time runs out.' },
@@ -4330,7 +4602,7 @@ function clearRivalWorld() {
   const tags = $('rivalTags'); if (tags) tags.replaceChildren();
   rivalTags = [];
   const st = $('standings'); if (st) { st.hidden = true; st.replaceChildren(); }
-  rivalHud = { rows: [], t: 0 };
+  rivalHud = { rows: [], t: 0, playerRank: 0 };
   rivalResolved = false;
 }
 
@@ -4366,7 +4638,7 @@ function setupRivalsForRound() {
     mesh.position.set(pos.x, Y_HOLE, pos.z); mesh.scale.setScalar(START_R);
     rivalGroup.add(mesh);
     const r = {
-      id: k, key: 'r' + k, name: def.name, color: def.color, x: pos.x, z: pos.z,
+      id: k, key: 'r' + k, name: def.name, color: def.color, def, x: pos.x, z: pos.z,
       r: START_R, rTarget: START_R, vx: 0, vz: 0, score: 0, eaten: 0, streak: 0, lastEatAt: -99,
       pulseCooldown: 0, magnet: 0, think: 0, target: null, ai: diff, wellMesh: mesh, wellMat: wm,
       finished: false, startX: pos.x, startZ: pos.z, phase: Math.random() * TAU
@@ -4375,7 +4647,7 @@ function setupRivalsForRound() {
     let tag = null;
     if (tagsEl) {
       tag = document.createElement('div'); tag.className = 'rivalTag';
-      tag.innerHTML = `<i style="--c:${def.color}"></i><span>${def.name}</span>`;
+      tag.innerHTML = `<i style="--c:${def.color}"></i><span>${def.name}</span><small>${def.trait}</small>`;
       tagsEl.append(tag); rivalTags.push(tag);
     }
   }
@@ -4430,14 +4702,26 @@ function updateRivalHud() {
   if (mode !== 'rival' || !rivalHud.rows.length) return;
   const list = rivalRanking(), f = rivalCfg.format;
   const leader = Math.max(1, rivalMetric(list[0]));
+  let playerRank = 0;
   list.forEach((e, i) => {
     const row = rivalHud.rows.find(r => r.key === e.key); if (!row) return;
+    if (e.isPlayer) playerRank = i + 1;
     row.row.style.order = i;
     row.rank.textContent = i + 1;
     row.metric.textContent = rivalMetricText(rivalMetric(e));
     const v = rivalMetric(e), ratio = f === 'race' ? clamp(v / levelInfo.goal, 0, 1) : clamp(v / leader, 0, 1);
     row.bar.style.width = (ratio * 100).toFixed(1) + '%';
   });
+  const prev = rivalHud.playerRank || 0;
+  if (state === 'playing' && playerRank) {
+    if (prev && playerRank !== prev) {
+      if (playerRank === 1) { callout('You took the lead!', 1100); sfx.rivalLead(true); vibrate(24); }
+      else if (prev === 1) { callout('Overtaken!', 1000); sfx.rivalLead(false); vibrate(16); }
+      const prow = rivalHud.rows.find(r => r.key === 'player');
+      if (prow) { prow.row.classList.remove('leadPulse'); void prow.row.offsetWidth; prow.row.classList.add('leadPulse'); }
+    }
+    rivalHud.playerRank = playerRank;
+  }
 }
 function updateRivalTags() {
   if (mode !== 'rival' || !rivalTags.length) return;
@@ -4471,25 +4755,29 @@ function rivalSwallow(r, o, idx) {
   if (elapsed - r.lastEatAt < 2.1) r.streak++; else r.streak = 1;
   r.lastEatAt = elapsed;
   const mult = 1 + Math.min(r.streak - 1, 10) * .1;
-  const taxi = o.type === 'taxi';
+  const taxi = o.type === 'taxi', def = r.def || {};
   const base = Math.round((o.kind === 'building' ? 28 : 8) + o.r * o.r * 72);
-  const pts = Math.round((base + (taxi ? 180 : 0)) * mult);
+  const pts = Math.round((base + (taxi ? 180 + (def.taxiBonus || 0) : 0)) * mult);
   r.score += pts; r.eaten++;
-  r.rTarget = Math.sqrt(r.rTarget * r.rTarget + GROW_K * o.r * o.r);
+  r.rTarget = Math.sqrt(r.rTarget * r.rTarget + GROW_K * o.r * o.r * (def.grow || 1));
   if (r.target === o) { r.target = null; r.think = 0; }
   const big = o.kind === 'building' && o.r >= 1.05;
+  const heavy = big || o.r >= .8 || taxi;
   const dur = Math.min(.9, .46 + o.r * .15) + (taxi ? .16 : 0);
   const tilt = (o.kind === 'building' ? .55 : .85) * (.6 + Math.random() * .6);
   o.fall = {
-    t: 0, dur, x0: o.x, z0: o.z, y0: o.group.position.y, rot: o.rot,
+    t: 0, dur, x0: o.x + (o.pullX || 0), z0: o.z + (o.pullZ || 0), y0: o.group.position.y, rot: o.rot,
     rx: (r.z - o.z) / r.r * tilt + (taxi ? 1.27 : 0), rz: (o.x - r.x) / r.r * tilt,
     spin: (Math.random() - .5) * 2.2, s: o.s, h: o.h, big, eater: r
   };
   falling.push(o);
-  if (!save.reduced && objects.length % 3 === 0 && typeof spawnFloater === 'function') {
-    spawnFloater(o.x, Math.min(o.h * .55, 2.0), o.z, '+' + pts, 'rival-fly', r.color);
+  if (!save.reduced && (heavy || r.eaten % 2 === 0) && typeof spawnFloater === 'function') {
+    spawnFloater(o.x, Math.min(o.h * .55, 2.0), o.z, '+' + pts, 'rival-fly' + (heavy ? ' big' : ''), r.color);
   }
-  if (big && typeof shockwave === 'function') shockwave(o.x, o.z, r.color, 1 + o.r, 1);
+  if (heavy && typeof shockwave === 'function') shockwave(o.x, o.z, r.color, .9 + o.r * 1.3, .9 + o.r * .3);
+  // rival swallow audio is distance-scaled so it never crowds your own bite sounds
+  const near = Math.hypot(r.x - hole.x, r.z - hole.z);
+  if (near < 16) sfx.rivalEat(heavy);
   if (rivalCfg.format === 'race' && r.rTarget >= levelInfo.goal - .0005) {
     r.finished = true;
     finishRivalRound(r);
@@ -4520,7 +4808,7 @@ function updateRivals(dt) {
       const a = Math.atan2(tz, tx) + Math.sin(elapsed * 1.35 + r.id * 2.1) * r.ai.noise * .22;
       tx = Math.cos(a); tz = Math.sin(a);
     }
-    const sp = (5.3 + r.r * .98) * r.ai.speed;
+    const sp = (5.3 + r.r * 1.4) * r.ai.speed * (r.def.speed || 1);
     const k = 1 - Math.exp(-dt * r.ai.accel);
     r.vx += (tx * sp - r.vx) * k; r.vz += (tz * sp - r.vz) * k;
     r.x += r.vx * dt; r.z += r.vz * dt;
@@ -4537,12 +4825,12 @@ function updateRivals(dt) {
     if (r.z < -b) { r.z = -b; r.vz = 0; } else if (r.z > b) { r.z = b; r.vz = 0; }
     // swallow anything that fits
     const eatLimit = r.r * .96;
-    const reach = r.r * (.98 + (r.magnet > 0 ? 1.7 * Math.sin(r.magnet * Math.PI) : 0));
+    const reach = r.r * (.98 + (r.magnet > 0 ? 1.67 * (1 - r.magnet) : 0)) * (r.def.reach || 1);
     for (let i = objects.length - 1; i >= 0; i--) {
       const o = objects[i];
       if (o.r > eatLimit) continue;
       const dx = o.x - r.x, dz = o.z - r.z, dist = Math.sqrt(dx * dx + dz * dz);
-      if (dist < reach - o.r * .1) {
+      if (dist < reach + o.r * .32) {
         rivalSwallow(r, o, i);
         if (state !== 'playing') return;
       }
@@ -4554,8 +4842,8 @@ function updateRivals(dt) {
         if (o.r <= r.rTarget * .96 && Math.hypot(o.x - r.x, o.z - r.z) < r.r * 3.2 + 1.4) { count++; if (count >= 3) break; }
       }
       if (count >= 3) {
-        r.magnet = 1; r.pulseCooldown = r.ai.pulseCd + Math.random() * 2.4;
-        if (typeof shockwave === 'function') shockwave(r.x, r.z, r.color, r.r * 2.9, .8);
+        r.magnet = 1; r.pulseCooldown = r.ai.pulseCd * (r.def.pulseCd || 1) + Math.random() * 2.4;
+        if (typeof shockwave === 'function') shockwave(r.x, r.z, r.color, r.r * 2.9 * (r.def.pulsePower || 1), .8);
         if (Math.hypot(r.x - hole.x, r.z - hole.z) < r.r * 3 + 3) sfx.horn(.028, 1);
       }
     }
@@ -4582,10 +4870,18 @@ function finishRivalRound(trigger) {
   const place = list.findIndex(e => e.isPlayer) + 1;
   const win = place === 1;
   save.rivalsPlayed = (save.rivalsPlayed || 0) + 1;
-  if (win) save.rivalsWon = (save.rivalsWon || 0) + 1;
+  if (win) {
+    save.rivalsWon = (save.rivalsWon || 0) + 1;
+    save.rivalWinStreak = (save.rivalWinStreak || 0) + 1;
+    save.rivalWins = save.rivalWins || {};
+    save.rivalWins[rivalCfg.difficulty] = (save.rivalWins[rivalCfg.difficulty] || 0) + 1;
+  } else save.rivalWinStreak = 0;
+  if (!win && list[0] && !list[0].isPlayer) save.rivalNemesis = list[0].name;
   save.rivalBest = !save.rivalBest ? place : Math.min(save.rivalBest, place);
-  const placeBonus = [320, 190, 120, 75, 50, 35, 25, 20][place - 1] || 20;
-  const bonusXp = Math.round(score / 24) + Math.round(totalEaten * 2.2) + Math.round(Math.max(0, hole.rTarget - START_R) * 22) + placeBonus;
+  const diffMul = { rookie: .8, pro: 1, legend: 1.3 }[rivalCfg.difficulty] || 1;
+  const placeBonus = Math.round(([320, 190, 120, 75, 50, 35, 25, 20][place - 1] || 20) * diffMul);
+  let bonusXp = Math.round((score / 24 + totalEaten * 2.2 + Math.max(0, hole.rTarget - START_R) * 22) * diffMul) + placeBonus;
+  if (win && save.rivalWinStreak === 1) bonusXp += 40;
   addXP(bonusXp);
   persist();
   if (win) sfx.win(); else sfx.lose();
@@ -4599,12 +4895,12 @@ function finishRivalRound(trigger) {
   const body = `<p>${fmt.name} · ${rivalCfg.count + 1} wells · ${curTheme.name}</p>
     ${f === 'race' ? `<p>Target radius <b>${levelInfo.goal.toFixed(2)} m</b>${trigger === 'timer' ? ' · timer expired' : ''}</p>` : ''}
     <div class="rivalResult">${rows}</div>
-    <p class="xpEarned">+${number(runXp)} XP this match · ${win ? 'First place bonus included' : 'Place #' + place}</p>
+    <p class="xpEarned">+${number(runXp)} XP this match · ${win ? 'First place bonus included' : 'Place #' + place}${save.rivalWinStreak > 1 ? ' · ' + save.rivalWinStreak + '-win streak' : ''}</p>
     <p>${win ? 'The crowd screams your name. Mostly in terror, but also respect.' : 'Tune your strategy and take the rematch.'}</p>`;
   closeRun(() => panel('report', title, body,
     [choice('rivalRetry', 'retry', 'Rematch', () => startRival()),
      choice('rivalSetupBtn', 'rivals', 'Change arena', () => rivalSetup()),
-     choice('rivalHomeBtn', 'home', 'Main menu', () => goHome(1))], () => goHome(1)));
+     choice('rivalHomeBtn', 'home', 'Main menu', () => goHome(2))], () => goHome(2)));
 }
 
 
@@ -4618,7 +4914,7 @@ function initAudio() {
     if (!AC) return;
     actx = new AC();
     master = actx.createGain();
-    master.gain.value = save.muted ? 0.0001 : 0.55;
+    master.gain.value = save.muted ? 0.0001 : 0.55 * (save.volume == null ? 1 : save.volume);
     const comp = actx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 20; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .18;
     master.connect(comp); comp.connect(actx.destination);
@@ -4628,8 +4924,12 @@ function resumeAudio() { if (actx && actx.state === 'suspended') actx.resume().c
 function unlockAudio() { initAudio(); resumeAudio(); }
 function setMute(m) {
   save.muted = m; persist();
-  if (master) master.gain.value = m ? 0.0001 : 0.55;
+  if (master) master.gain.value = m ? 0.0001 : 0.55 * (save.volume == null ? 1 : save.volume);
   updateSoundUI();
+}
+function setVolume(v) {
+  save.volume = clamp(v, 0, 1); persist();
+  if (master && !save.muted) master.gain.setTargetAtTime(0.55 * save.volume, actx.currentTime, .04);
 }
 let noiseBuf = null;
 function getNoise() {
@@ -4641,7 +4941,7 @@ function getNoise() {
   return noiseBuf;
 }
 function tone(freq, dur, type = 'sine', vol = 0.25, when = 0, slideTo = null) {
-  if (!actx || save.muted) return;
+  if (!actx || actx.state !== 'running' || save.muted) return;
   const t0 = actx.currentTime + when;
   const o = actx.createOscillator(), g = actx.createGain();
   o.type = type;
@@ -4654,7 +4954,7 @@ function tone(freq, dur, type = 'sine', vol = 0.25, when = 0, slideTo = null) {
   o.start(t0); o.stop(t0 + dur + 0.04);
 }
 function noiseBurst(dur = 0.15, vol = 0.2, freq = 500, when = 0, q = 0.8) {
-  if (!actx || save.muted) return;
+  if (!actx || actx.state !== 'running' || save.muted) return;
   const buf = getNoise(); if (!buf) return;
   const t0 = actx.currentTime + when;
   const src = actx.createBufferSource(); src.buffer = buf;
@@ -4666,10 +4966,13 @@ function noiseBurst(dur = 0.15, vol = 0.2, freq = 500, when = 0, q = 0.8) {
   src.start(t0); src.stop(t0 + dur + 0.03);
 }
 /* Cartoon-cartoon vocal formant synth. No recordings — just vowels, pitch and panic. */
+let lastScreamAt = -9;
 function synthScream(vol = 0.18, variant = 0, pitch = 1) {
-  if (!actx || save.muted) return;
-  vol = Math.max(0.025, Math.min(0.5, vol)); pitch = Math.max(0.65, Math.min(1.75, pitch));
-  const t0 = actx.currentTime + 0.005, dur = 0.46 + (variant % 3) * 0.08 + Math.random() * 0.14;
+  if (!actx || actx.state !== 'running' || save.muted) return;
+  if (actx.currentTime - lastScreamAt < 0.14) return;
+  lastScreamAt = actx.currentTime;
+  vol = Math.max(0.025, Math.min(0.34, vol)); pitch = Math.max(0.65, Math.min(1.75, pitch));
+  const t0 = actx.currentTime + 0.005, dur = 0.36 + (variant % 3) * 0.07 + Math.random() * 0.12;
   const out = actx.createGain();
   out.gain.setValueAtTime(0.0001, t0);
   out.gain.exponentialRampToValueAtTime(vol, t0 + 0.045);
@@ -4701,7 +5004,7 @@ function synthScream(vol = 0.18, variant = 0, pitch = 1) {
     const src = actx.createBufferSource(); src.buffer = buf;
     const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2300 * pitch; bp.Q.value = 0.85;
     const ng = actx.createGain();
-    ng.gain.setValueAtTime(0.0001, t0); ng.gain.linearRampToValueAtTime(vol * 0.5, t0 + 0.05); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.85);
+    ng.gain.setValueAtTime(0.0001, t0); ng.gain.linearRampToValueAtTime(vol * 0.32, t0 + 0.05); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.85);
     src.connect(bp); bp.connect(ng); ng.connect(master); src.start(t0); src.stop(t0 + dur + 0.03);
   }
 }
@@ -4709,17 +5012,37 @@ const sfx = {
   click() { tone(540, 0.055, 'triangle', 0.13); tone(810, 0.07, 'triangle', 0.1, 0.025); },
   eatSmall(r, streak) {
     const base = 1 + Math.max(0, 0.42 - r) * 0.7;
-    const f = (420 + r * 260) * base * (1 + Math.min(streak, 8) * 0.03);
-    tone(f, 0.085, 'sine', 0.18, 0, f * 1.9);
-    if (streak >= 2) tone(f * 1.5, 0.06, 'triangle', 0.07, 0.045);
+    const step = Math.min(streak - 1, 20) * 0.055;
+    const f = (420 + r * 260) * base * (1 + step);
+    const vol = 0.16 + Math.min(.06, streak * 0.005);
+    tone(f, 0.085, 'sine', vol, 0, f * 1.9);
+    if (streak >= 2) tone(f * 1.5, 0.06, 'triangle', vol * .45, 0.045);
+    if (streak >= 4) tone(f * 2, 0.07, 'sine', vol * .28, 0.085);
+    if (streak >= 8) tone(f * 2.5, 0.08, 'triangle', vol * .22, 0.12);
   },
   eatBig(r, streak) {
     const f = 68 + 46 / Math.max(0.8, r);
+    const step = Math.min(streak - 1, 20) * 0.022;
     tone(f * 1.5, 0.24, 'sine', 0.36, 0, f * 0.5);
     noiseBurst(0.18, 0.24, 420);
-    tone(620 + Math.min(streak, 10) * 35, 0.13, 'triangle', 0.13, 0.06, 900 + Math.min(streak, 10) * 40);
+    tone(620 * (1 + step), 0.13, 'triangle', 0.13, 0.06, 900 * (1 + step));
+    if (streak >= 4) tone(1240 * (1 + step), 0.1, 'sine', 0.07, 0.1);
   },
-  star(i) { tone(700 + i * 210, 0.2, 'triangle', 0.2, 0, 980 + i * 230); },
+  star(i) { tone(700 + i * 210, 0.2, 'triangle', 0.2, 0, 980 + i * 230); tone((700 + i * 210) * 2, 0.14, 'sine', 0.06, 0.02); },
+  newBest() { [1046.5, 1318.5, 1568].forEach((n, i) => tone(n, 0.18, 'triangle', 0.14, i * 0.07)); },
+  chainBreak() { tone(420, 0.26, 'triangle', 0.09, 0, 140); noiseBurst(0.18, 0.05, 700); },
+  chainMilestone(tier = 1) {
+    const base = [880, 1046.5, 1174.7, 1318.5][Math.min(3, tier - 1)];
+    [1, 1.25, 1.5, 2].forEach((m, i) => tone(base * m, 0.15, 'triangle', 0.13 - i * 0.015, i * 0.055));
+  },
+  chainTier() { tone(1318.5, 0.1, 'sine', 0.09); tone(1760, 0.12, 'sine', 0.07, 0.05); },
+  pulseReady() { tone(880, 0.09, 'sine', 0.08); tone(1320, 0.13, 'sine', 0.07, 0.07); },
+  heartbeat() { tone(68, 0.11, 'sine', 0.24, 0, 46); tone(58, 0.1, 'sine', 0.16, 0.16, 40); },
+  rivalEat(big = false) { tone(big ? 190 : 300, big ? .16 : .07, 'triangle', big ? .11 : .055, 0, big ? 90 : 420); },
+  rivalLead(up = true) {
+    if (up) { tone(784, .13, 'triangle', .15); tone(1046.5, .2, 'triangle', .15, .1); }
+    else { tone(523, .13, 'triangle', .11); tone(392, .2, 'triangle', .11, .1); }
+  },
   win() {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, i) => { tone(n, 0.26, 'triangle', 0.24, i * 0.105); tone(n * 2, 0.18, 'sine', 0.08, i * 0.105); });
@@ -4733,7 +5056,7 @@ const sfx = {
   deny() { tone(180, 0.12, 'square', 0.06, 0, 140); },
   scream(vol=0.18, variant=Math.floor(Math.random()*6), pitch=1) { synthScream(vol, variant, pitch); },
   pulse() {
-    if (!actx || save.muted) return;
+    if (!actx || actx.state !== 'running' || save.muted) return;
     noiseBurst(0.42, 0.15, 1900, 0, 1.2); noiseBurst(0.3, 0.1, 380, 0.04, 0.6);
     tone(180, 0.36, 'sawtooth', 0.07, 0, 58);
   },
@@ -4748,7 +5071,7 @@ const sfx = {
   story() { tone(392,0.36,'sine',0.11); tone(523.25,0.46,'triangle',0.08,0.12); tone(659.25,0.62,'sine',0.06,0.24); },
   tumble() { tone(640,0.3,'triangle',0.09,0,210); noiseBurst(0.2,0.08,1400,0,1); },
   horn(vol=0.07, kind=0) {
-    if (!actx || save.muted) return;
+    if (!actx || actx.state !== 'running' || save.muted) return;
     const t0=actx.currentTime, fs=kind?[311.1,370]:[349.2,440];
     for(const f of fs){
       const osc=actx.createOscillator(), g=actx.createGain(), lp=actx.createBiquadFilter();
@@ -4759,7 +5082,7 @@ const sfx = {
     }
   },
   birds(vol=0.045) {
-    if (!actx || save.muted) return;
+    if (!actx || actx.state !== 'running' || save.muted) return;
     const t0=actx.currentTime;
     for(let i=0;i<3;i++){
       const b=3600+Math.random()*1500, w=i*0.11+Math.random()*0.04, o=actx.createOscillator(), g=actx.createGain();
@@ -4769,12 +5092,12 @@ const sfx = {
     }
   },
   radio(vol=0.045) {
-    if (!actx || save.muted) return;
+    if (!actx || actx.state !== 'running' || save.muted) return;
     const steps=[0,3,7,12,7,3];
     steps.forEach((s,i)=>tone(523.25*2**(s/12),0.075,'sine',vol,i*0.075));
   },
   siren(vol=0.055) {
-    if (!actx || save.muted) return;
+    if (!actx || actx.state !== 'running' || save.muted) return;
     const t0=actx.currentTime;
     for(let i=0;i<2;i++){ const o=actx.createOscillator(), g=actx.createGain(); o.type='sine'; o.frequency.setValueAtTime(620,t0+i*.47); o.frequency.linearRampToValueAtTime(860,t0+i*.47+.34); g.gain.setValueAtTime(0.0001,t0+i*.47); g.gain.linearRampToValueAtTime(vol,t0+i*.47+.09); g.gain.exponentialRampToValueAtTime(0.0001,t0+i*.47+.42); o.connect(g); g.connect(master); o.start(t0+i*.47); o.stop(t0+i*.47+.46); }
   },
@@ -4803,15 +5126,15 @@ function vibrate(ms) {
   if(!save.rumble)return;
   try {
     const motor=activePad?.vibrationActuator;
-    if(device==='pad'&&motor?.playEffect){
-      motor.playEffect('dual-rumble',{duration:ms*2,strongMagnitude:Math.min(.66,ms/54),weakMagnitude:.26}).catch(()=>{});
+    if(motor?.playEffect){
+      motor.playEffect('dual-rumble',{duration:ms*2,strongMagnitude:Math.min(.7,ms/50),weakMagnitude:Math.min(.42,.16+ms/140)}).catch(()=>{try{if(motor.pulse)motor.pulse(ms*2)}catch(e){}});
     }else if(device==='touch')navigator.vibrate?.(ms);
   }catch(e){}
 }
 
 // Original procedural score. Schedule in audio time so a slow graphics frame
 // never stretches a note. The bass and percussion join as a chain builds.
-let scoreBus=null,scoreFilter=null,beatTime=0,eighth=0,scoreVolume=-1;
+let scoreBus=null,scoreFilter=null,beatTime=0,eighth=0,scoreVolume=-1,lastScoreTier=0;
 function buildScore(){
   scoreBus=actx.createGain();
   scoreBus.gain.value=0;
@@ -4850,11 +5173,14 @@ function updateScore(){
   if(!actx||actx.state!=='running')return;
   if(!scoreBus)buildScore();
   const now=actx.currentTime;
-  const active=state==='playing',hot=active&&elapsed-lastEatAt<2.1&&streak>=5;
-  const level=save.muted||!save.music||document.hidden?0:active?.63:sceneMode==='menu'?.32:.13;
-  if(level!==scoreVolume){
-    scoreBus.gain.setTargetAtTime(level,now,.13);scoreVolume=level;
-    scoreFilter.frequency.setTargetAtTime(active?2350:920,now,.21);
+  const active=state==='playing',chaining=active&&elapsed-lastEatAt<2.1;
+  const hot=chaining&&streak>=5,blaze=chaining&&streak>=11;
+  const urgent=active&&timeLeft<=10&&mode!=='rival';
+  const tier=blaze?3:hot?2:1;
+  const level=save.muted||!save.music||document.hidden?0:(save.volume==null?1:save.volume)*(active?.63:sceneMode==='menu'?.32:.13);
+  if(level!==scoreVolume||lastScoreTier!==tier){
+    scoreBus.gain.setTargetAtTime(level,now,.13);scoreVolume=level;lastScoreTier=tier;
+    scoreFilter.frequency.setTargetAtTime(active?(blaze?3300:hot?2650:2350)+(urgent?250:0):920,now,.21);
   }
   if(!level)return;
   if(active&&sceneMode==='game'&&now>ambientNext){
@@ -4883,6 +5209,8 @@ function updateScore(){
       const degree=1+((step*3+bar+Math.floor(eighth/32))%4);
       voice(notes[degree]+12,beatTime,.75,active?.054:.038,'sine',.017);
     }
+    if(blaze&&step%2===1)voice(notes[4]+24,beatTime,.34,active?.032:.0,'square',.008);
+    if(urgent&&step%2===0)percussion(beatTime,true);
     eighth++;beatTime+=duration;
   }
 }
@@ -4891,20 +5219,25 @@ function updateScore(){
 // interface.js
 const SAVE_KEY='holecity_save_v2';
 function loadSave(){
-  const s={unlocked:1,stars:{},best:{},rushBest:0,muted:false,music:true,targets:true,rumble:true,quality:'Auto',reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,
-    xp:0,skin:'ion',storySeen:{},rivalsPlayed:0,rivalsWon:0,rivalBest:0,rivalCount:3,rivalFormat:'race',rivalDifficulty:'pro'};
+  const s={unlocked:1,stars:{},best:{},bestLeft:{},bestRadius:{},fails:{},rushBest:0,rushDepth:0,muted:false,music:true,volume:1,targets:true,rumble:true,quality:'Auto',reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,
+    xp:0,skin:'ion',storySeen:{},rivalsPlayed:0,rivalsWon:0,rivalBest:0,rivalCount:3,rivalFormat:'race',rivalDifficulty:'pro',
+    rivalWinStreak:0,rivalWins:{},rivalNemesis:'',lastPlay:null,view:'3d',dailyBest:0,dailyDate:'',dailyStreak:0,dailyLast:''};
   try{
     const d=JSON.parse(localStorage.getItem(SAVE_KEY));
     if(!d||typeof d!=='object')return s;
     for(let n=1;n<=LEVEL_COUNT;n++){
       if(d.stars?.[n])s.stars[n]=clamp(d.stars[n]|0,0,3);
       if(d.best?.[n])s.best[n]=Math.max(0,d.best[n]|0);
+      if(d.bestLeft?.[n])s.bestLeft[n]=Math.max(0,Number(d.bestLeft[n])||0);
+      if(d.bestRadius?.[n])s.bestRadius[n]=Math.max(0,Number(d.bestRadius[n])||0);
+      if(d.fails?.[n])s.fails[n]=clamp(d.fails[n]|0,0,99);
     }
     s.unlocked=clamp(d.unlocked|0,1,LEVEL_COUNT);
     // Champions of the original 50-level campaign continue straight into world 11.
     if((d.stars?.[50]||0)>0&&s.unlocked===50)s.unlocked=51;
     for(const key of ['muted','music','targets','rumble','reduced'])if(typeof d[key]==='boolean')s[key]=d[key];
     s.rushBest=Math.max(0,Number(d.rushBest)||0);
+    s.rushDepth=Math.max(0,Number(d.rushDepth)||0);
     if(['Auto','Cinematic','Performance'].includes(d.quality))s.quality=d.quality;
     if(typeof d.xp==='number'&&isFinite(d.xp))s.xp=Math.max(0,Math.floor(d.xp));
     else s.xp=Object.values(s.stars).reduce((a,b)=>a+b,0)*45;
@@ -4916,6 +5249,16 @@ function loadSave(){
     s.rivalCount=clamp((d.rivalCount|0)||3,1,7);
     s.rivalFormat=RIVAL_FORMATS[d.rivalFormat]?d.rivalFormat:'race';
     s.rivalDifficulty=RIVAL_DIFFS[d.rivalDifficulty]?d.rivalDifficulty:'pro';
+    if(typeof d.volume==='number'&&isFinite(d.volume))s.volume=clamp(d.volume,0,1);
+    if(d.view==='2.5d'||d.view==='3d')s.view=d.view;
+    if(d.lastPlay&&typeof d.lastPlay==='object'&&['campaign','rush','rival'].includes(d.lastPlay.mode))s.lastPlay={mode:d.lastPlay.mode,level:clamp(d.lastPlay.level|0,1,LEVEL_COUNT)};
+    s.rivalWinStreak=Math.max(0,Number(d.rivalWinStreak)||0);
+    if(d.rivalWins&&typeof d.rivalWins==='object')for(const k of ['rookie','pro','legend'])if(d.rivalWins[k])s.rivalWins[k]=Math.max(0,d.rivalWins[k]|0);
+    if(typeof d.rivalNemesis==='string')s.rivalNemesis=d.rivalNemesis.slice(0,20);
+    s.dailyBest=Math.max(0,Number(d.dailyBest)||0);
+    s.dailyDate=typeof d.dailyDate==='string'?d.dailyDate:'';
+    s.dailyStreak=Math.max(0,Number(d.dailyStreak)||0);
+    s.dailyLast=typeof d.dailyLast==='string'?d.dailyLast:'';
   }catch(e){}
   return s;
 }
@@ -4932,7 +5275,7 @@ const padded2=n=>String(n).padStart(2,'0');
 const number=n=>Math.round(n).toLocaleString('en-US');
 const icon=(name,cls='')=>`<svg class="ico ${cls}" aria-hidden="true"><use href="#ico-${name}"/></svg>`;
 const starCount=()=>`${icon('star')} ${totalStars()} <small>/ ${TOTAL_STARS}</small>`;
-const starRow=n=>`<div class="stars" aria-label="${n} of 3 stars">${[0,1,2].map(i=>icon('star',i<n?'on':'')).join('')}</div>`;
+const starRow=(n,stagger=false)=>`<div class="stars${stagger?' stagger':''}" aria-label="${n} of 3 stars">${[0,1,2].map(i=>stagger&&i<n?`<span class="starSlot" style="animation-delay:${(i*.16).toFixed(2)}s">${icon('star','on')}</span>`:icon('star',i<n?'on':'')).join('')}</div>`;
 const stat=(label,value)=>`<div class="stat">${label}<strong>${value}</strong></div>`;
 const choice=(id,symbol,label,run,value='')=>({id,symbol,label,run,value});
 let options=[],index=0,device=isTouch?'touch':'keyboard',padStyle='standard';
@@ -4956,6 +5299,7 @@ function transition(){
 }
 function setScreen(next){
   state=next;
+  if(next!=='playing')clockHold=false;
   resetInput();
   $('panel').dataset.screen=state;
   $('panel').hidden=!menuStates.includes(state)||state==='home'||state==='levels';
@@ -4979,6 +5323,8 @@ function updatePrompts(){
   if(state!=='home')txt+=prompt([back],'Back');
   if(state==='levels')txt=prompt(pad?['D-pad']:['←','↑','↓','→'],'Browse')+prompt([ok],'Select')+prompt([back],'Back');
   if(['settings','rivalSetup'].includes(state))txt=prompt(pad?['D-pad']:['↑','↓'],'Navigate')+prompt(pad?['◀','▶']:['←','→'],'Change')+prompt([back],'Back');
+  if(state==='paused')txt+=prompt(['R'],'Restart');
+  if(['lost','report','won'].includes(state))txt=prompt([ok],'Select')+prompt([pad?'Y':'R'],'Restart');
   $('prompts').innerHTML=device==='touch'?'':txt;
   if(pad)$('prompts').style.display='flex';else $('prompts').style.display='';
 }
@@ -5018,6 +5364,7 @@ function panel(id,title,body,items,back,selected=0){
   const button=$('panel').querySelector('.back');
   button.hidden=!back;button.onclick=back;button.innerHTML=icon('arrow');
   document.querySelector('.panelShell').scrollTop=0;
+  const cont=$('contents');if(cont)cont.scrollTop=0;
   drawList(items,selected);
   if(selected>0)$('actions').children[selected]?.scrollIntoView({block:'nearest'});
 }
@@ -5025,17 +5372,21 @@ function homeContext(){
   const p=profileFromXp(save.xp||0), rank=rankForLevel(p.level);
   const next=LEVELS[clamp(save.unlocked,1,LEVEL_COUNT)-1];
   const plan=arenaPlan(rivalCfg.count,rivalCfg.format);
+  const lp=save.lastPlay;
+  const daily=todayIsPlayed()?'done today':'not played today';
   const context=[
-    [`${rank.name} · Lv ${p.level}`,`Level ${padded(next.num)} / ${LEVEL_COUNT} · ${next.name}`,'pin'],
+    [`${rank.name} · Lv ${p.level}`,lp&&lp.mode==='campaign'?`Continue Level ${padded(lp.level)} · ${LEVELS[lp.level-1].name}`:`Level ${padded(next.num)} / ${LEVEL_COUNT} · ${next.name}`,'pin'],
+    ['Daily Challenge',`${save.dailyStreak||0}-day streak · ${daily}`,'time'],
     [`Arena · ${rivalCfg.count} rival${rivalCfg.count>1?'s':''}`,`${RIVAL_FORMATS[rivalCfg.format].short} · ${plan.N}×${plan.N} city · ${RIVAL_DIFFS[rivalCfg.difficulty].name}`,'rivals'],
-    ['Score Rush',number(save.rushBest)+' pts best','bolt'],
-    ['Campaign',clearedLevels()+' / '+LEVEL_COUNT+' cleared','levels'],
+    ['Score Rush',number(save.rushBest)+' pts · district '+(save.rushDepth||1),'bolt'],
+    ['Campaign',clearedLevels()+' / '+LEVEL_COUNT+' cleared · '+totalStars()+'★','levels'],
     ['Story Journal',totalStoriesUnlocked()+' / '+TOTAL_STORY_CHAPTERS+' chapters','book'],
     ['Controls','How to play','pad'],
-    ['Graphics',save.quality,'gear']
+    ['View & graphics',(save.view==='2.5d'?'2.5D':'3D')+' · '+save.quality,'gear']
   ][index]||['Hole City','Choose your next move','pin'];
   $('homeStatus').innerHTML=`<div><span>${context[0]}</span><strong>${context[1]}</strong></div>${icon(context[2])}`;
 }
+function todayIsPlayed(){return save.dailyLast===dateKey();}
 function updateSoundUI(){
   $('homeSound').innerHTML=icon(save.muted?'muted':'sound');
   $('homeSound').setAttribute('aria-label',save.muted?'Enable sound':'Mute sound');
@@ -5064,8 +5415,17 @@ function goHome(selected=0){
   setScreen('home');
   $('stars').innerHTML=starCount();updateSoundUI();updateFullscreen();
   const doneAll=!!save.stars[LEVEL_COUNT];
+  const lp=save.lastPlay;
+  let playLabel=doneAll?'Play again':save.unlocked>1?'Continue':'Play campaign';
+  let playRun=()=>playLevel(save.unlocked);
+  if(lp){
+    if(lp.mode==='campaign'&&!doneAll){playLabel=`Continue · Lv ${lp.level}`;playRun=()=>playLevel(lp.level);}
+    else if(lp.mode==='rush'){playLabel='Continue · Score Rush';playRun=startRush;}
+    else if(lp.mode==='rival'){playLabel='Continue · Rival Arena';playRun=()=>rivalSetup();}
+  }
   drawList([
-    choice('playBtn','play',doneAll?'Play again':save.unlocked>1?'Continue':'Play campaign',()=>playLevel(save.unlocked)),
+    choice('playBtn','play',playLabel,playRun),
+    choice('dailyBtn','time',(todayIsPlayed()?'Daily Challenge · done':'Daily Challenge')+(save.dailyStreak>1?' · '+save.dailyStreak+'d':''),startDaily),
     choice('rivalBtn','rivals','Rival Arena',()=>rivalSetup()),
     choice('rushBtn','bolt','Score Rush',rushIntro),
     choice('levelsBtn','levels','Level select',openLevels),
@@ -5098,28 +5458,29 @@ function openChapterIntro(w,n){
 }
 function rushIntro(){
   sfx.click();
+  const first=!(save.rushBest>0);
   panel('rushIntro','Score Rush',
-    `<p>Start with <b>60 seconds</b>. Swallow ${RUSH_QUOTA} objects to jump to the next district and raise your score multiplier.</p>
-    <p>Each yellow cab adds <b>2 seconds</b>. Every eighth bite in a chain adds <b>1 second</b>. Earn up to <b>30 extra seconds</b> per run.</p><p>Your score carries over as your well resets. Every bite feeds your XP bar.</p>
-    <div class="statline">${stat('Personal best',number(save.rushBest))}</div>`,
-    [choice('rushStart','bolt','Start run',startRush),choice('rushBack','home','Main menu',()=>goHome(2))],()=>goHome(2));
+    `<p>Start with <b>60 seconds</b>. Swallow ${RUSH_QUOTA} objects to jump to the next district and raise your multiplier. Cabs add <b>+2s</b>; every eighth chained bite adds <b>+1s</b> (up to ${BONUS_LIMIT}s). Each district clear adds <b>+2s</b>.</p>`+
+    (first?'<p>Your score carries over as your well resets, and every bite feeds XP.</p>':'')+
+    `<div class="statline">${stat('Personal best',number(save.rushBest))}${stat('Deepest district',save.rushDepth||1)}</div>`,
+    [choice('rushStart','bolt','Start run',startRush),choice('rushBack','home','Main menu',()=>goHome(3))],()=>goHome(3));
 }
 function guide(from){
-  const back=from==='home'?()=>goHome(5):()=>showPause(2);
+  const back=from==='home'?()=>goHome(6):()=>showPause(2);
   sfx.click();
   panel('guide','How to play',`<div class="guide">
-   <p><b>Move</b> with WASD, arrow keys, the left stick or by dragging. Swallow smaller objects to grow. Rotating hot markers and bright radar dots show what fits. The camera is now a living 3D lens — lean into a <b>Gravity pulse</b> to pull in a feast.</p>
-   <p><b>Gravity pulse</b> draws nearby targets in. Press Space, the bottom face button or the bolt. It recharges in 7 seconds.</p>
-   <p><b>Campaign</b> spans <b>${LEVEL_COUNT} levels across ${WORLD_COUNT} worlds</b>. Finish with 20% of the time left for two stars or 38% for three. Every new world opens with a story chapter; collect Echoes in the Story Journal.</p>
-   <p><b>Rival Arena</b> puts you against 1–7 AI wells. Choose <b>First to Goal</b>, <b>Most Eaten</b> or <b>Top Score</b> and a rival skill. More rivals grow the city from 3×3 to 6×6 blocks and add time. Everyone competes for the same objects.</p>
-   <p><b>XP &amp; levels</b> come from everything you swallow, chains, clear bonuses and arena finishes. Level up to earn new ranks and well styles. Citizens run, scream and occasionally tumble in — catch them for bonus XP.</p>
-   <p><b>Score Rush</b> rewards yellow cabs and fast chains with extra time. Keep bites under 2.1 seconds apart to build up to double points.</p>
-   <p><b>Pause</b> with Esc, P or the controller menu button.</p></div>`,
+   <p><b>Move</b> with WASD, arrow keys, the left stick or by dragging. Swallow smaller objects to grow. Dashed rings mark locked targets; bright rotating rings (and a flash) mean it fits now. The radar shows every edible dot.</p>
+   <p><b>Gravity pulse</b> (Space, controller button or the bolt) pulls in a wave of targets — it recharges in 7 seconds and pings when ready.</p>
+   <p><b>Campaign</b> spans <b>${LEVEL_COUNT} levels across ${WORLD_COUNT} worlds</b>. Beat the <b>3★ pace</b> (shown in the HUD and level select) for three stars; take up to 33% longer for two. Every world opens with a story chapter in the Story Journal.</p>
+   <p><b>Views</b> — play in full <b>3D</b> or switch to the classic <b>2.5D</b> angle any time with <b>V</b> (or Settings → View). In 3D mode rotate the camera with <b>Q / E</b>, the right stick or the bumpers.</p>
+   <p><b>Rival Arena</b> pits you against 1–7 AI wells with their own traits. Choose <b>First to Goal</b>, <b>Most Eaten</b> or <b>Top Score</b> and a skill tier; higher tiers pay more XP.</p>
+   <p><b>XP &amp; levels</b> come from swallowing, chains (5, 8, 11, 16, 21+), clear bonuses and arena finishes. Unlock well styles by level, by stars (30/75/150/300★) and by 3-starring worlds. Catch tumbling citizens for bonus XP.</p>
+   <p><b>Score Rush</b> and the daily <b>Daily Challenge</b> reward cabs and fast chains with extra seconds. <b>Restart</b> instantly with R; <b>Pause</b> with Esc, P or the controller menu button.</p></div>`,
    [choice('howGotIt','arrow','Back',back)],back);
 }
 function settings(from,selected=0){
   settingsFrom=from;
-  const back=from==='home'?()=>goHome(6):()=>showPause(3);
+  const back=from==='home'?()=>goHome(7):()=>showPause(3);
   const setting=(id,label,values,key,value)=>({
     id,label,value,run:dir=>{
       const n=(values.indexOf(save[key])+dir+values.length)%values.length;
@@ -5130,13 +5491,21 @@ function settings(from,selected=0){
       settings(from,index);
     }
   });
-  const skins=unlockedSkins(profileFromXp(save.xp||0).level);
+  const skins=playerSkins();
   const curSkin=skinById(save.skin);
   const on=v=>v?'On':'Off';
+  const vols=[1,.7,.4];
   const items=[
+    {id:'view',label:'View',value:viewMode==='3d'?'3D':'2.5D',run:dir=>{
+      setViewMode(viewMode==='3d'?'2.5d':'3d');sfx.click();settings(from,index);
+    }},
     setting('quality','Graphics',['Auto','Cinematic','Performance'],'quality',save.quality),
     setting('audio','Sound',[true,false],'muted',on(!save.muted)),
     setting('music','Music',[true,false],'music',on(save.music)),
+    {id:'volume',label:'Volume',value:Math.round((save.volume==null?1:save.volume)*100)+'%',run:dir=>{
+      const at=Math.max(0,vols.findIndex(v=>Math.abs(v-(save.volume==null?1:save.volume))<.06));
+      setVolume(vols[(at+dir+vols.length)%vols.length]);sfx.click();settings(from,index);
+    }},
     {id:'holeStyle',label:'Hole style',value:curSkin.name,run:dir=>{
       const at=Math.max(0,skins.findIndex(s=>s.id===save.skin));
       const next=skins[(at+dir+skins.length)%skins.length];
@@ -5174,7 +5543,7 @@ function openLevels(){
   clearTimeout(resultTimer);
   const next=sceneMode==='game'&&mode==='campaign'?currentLevel:clamp(save.unlocked,1,LEVEL_COUNT);
   sceneMode='menu';clearLevel();botOn=false;setScreen('levels');
-  backAction=()=>goHome(3);
+  backAction=()=>goHome(4);
   const back=$('map').querySelector('.back');back.innerHTML=icon('arrow');back.onclick=backAction;
   $('mapStars').innerHTML=starCount();
   world=LEVELS[next-1].world;
@@ -5185,9 +5554,10 @@ function openLevels(){
     const wl=WORLD_LEVELS[i];
     const btn=document.createElement('button');
     btn.className='world';
-    const total=wl.filter(l=>(save.stars[l.num]||0)>0).length;
+    const wlStars=wl.reduce((a,l)=>a+(save.stars[l.num]||0),0),maxStars=wl.length*3;
+    const full=wl.every(l=>(save.stars[l.num]||0)>=3);
     const locked=save.unlocked<wl[0].num;
-    btn.innerHTML=`<small>${padded2(i+1)}</small><b>${th.name}</b>`+(locked?icon('lock'):`<span class="count">${total}/${wl.length}</span>`);
+    btn.innerHTML=`<small>${padded2(i+1)}</small><b>${th.name}</b>`+(locked?icon('lock'):`<span class="count${full?' full':''}">${full?'? ':''}${wlStars}/${maxStars}</span>`);
     btn.onclick=()=>{sfx.click();selectWorld(i,'stages')};
     btn.onfocus=()=>{if(i!==world)selectWorld(i,'worlds')};
     $('districts').append(btn);
@@ -5234,9 +5604,12 @@ function focusMap(){
   Array.from($('stages').children).forEach((el,i)=>el.classList.toggle('active',i===stage&&mapZone==='stages'));
   const wl=WORLD_LEVELS[world],cfg=wl[stage];
   const locked=cfg.num>save.unlocked;
+  const wlStars=wl.reduce((a,l)=>a+(save.stars[l.num]||0),0),maxStars=wl.length*3;
+  const parLine=cfg.par?`<span>${icon('star')}★★★ under ${fmtTime(cfg.par)}</span>`:'';
+  const pace=save.bestLeft?.[cfg.num]?`<span>Best pace ${fmtTime(save.bestLeft[cfg.num])} left</span>`:'';
   $('stageInfo').innerHTML=`<b>${cfg.name}</b>`+(locked?`<span>Clear level ${padded(cfg.num-1)} to unlock</span>`:
-    `<span>${icon('time')}${fmtTime(cfg.time)}</span><span>Goal ${cfg.goal.toFixed(2)} m</span><span>Best ${number(save.best[cfg.num]||0)}</span>`)+
-    `<span class="worldProgress">World ${padded2(world+1)} · ${wl.filter(l=>(save.stars[l.num]||0)>0).length}/${wl.length} cleared</span>`;
+    `<span>${icon('time')}${fmtTime(cfg.time)}</span><span>Goal ${cfg.goal.toFixed(2)} m</span>${parLine}<span>Best ${number(save.best[cfg.num]||0)}</span>${pace}`)+
+    `<span class="worldProgress">World ${padded2(world+1)} · ★ ${wlStars}/${maxStars} · ${wl.filter(l=>(save.stars[l.num]||0)>0).length}/${wl.length} cleared</span>`;
 }
 function acceptStage(){
   if(mapZone==='worlds'){mapZone='stages';focusMap();return}
@@ -5254,12 +5627,12 @@ function openJournal(selected=0){
     const locked=save.unlocked<wl[0].num;
     items.push(choice('storyWorld'+w,'book',`${padded2(w+1)} ${th.name}`,()=>openStory(w),locked?'Locked':`${un} / 3`));
   });
-  items.push(choice('journalBack','arrow','Back',()=>goHome(4)));
+  items.push(choice('journalBack','arrow','Back',()=>goHome(5)));
   const reached=LEVELS[clamp(save.unlocked,1,LEVEL_COUNT)-1].world+1;
   panel('journal','Story Journal',
     `<p>The Hum runs beneath every world. Visit each chapter you have unlocked on the road to the Heart of the Hum.</p>
      <div class="statline">${stat('Chapters',totalStoriesUnlocked()+' / '+TOTAL_STORY_CHAPTERS)}${stat('Worlds reached',reached+' / '+WORLD_COUNT)}${stat('Level',profileFromXp(save.xp||0).level)}</div>`,
-    items,()=>goHome(4),clamp(selected,0,items.length-1));
+    items,()=>goHome(5),clamp(selected,0,items.length-1));
   if(selected>0)journalWorld=clamp(selected,0,THEMES.length-1);
 }
 function openStory(w,selected=0){
@@ -5273,7 +5646,7 @@ function openStory(w,selected=0){
     body+=`<div class="storyChapter${ok?'':' locked'}"><span class="chapterKicker">Chapter ${i+1}</span><h4>${ok?ch.title:(i===0?'Not yet discovered':'Sealed chapter')}</h4><p>${ok?ch.text:lockText}</p></div>`;
   });
   sfx.story();
-  panel('story',th.name,body,[choice('storyBack','arrow','Story Journal',()=>openJournal(w)),choice('storyHome','home','Main menu',()=>goHome(4))],()=>openJournal(w),selected);
+  panel('story',th.name,body,[choice('storyBack','arrow','Story Journal',()=>openJournal(w)),choice('storyHome','home','Main menu',()=>goHome(5))],()=>openJournal(w),selected);
 }
 /* ---------------- Rival Arena setup ---------------- */
 function rivalSetup(selected=0,silent=false){
@@ -5281,22 +5654,28 @@ function rivalSetup(selected=0,silent=false){
   if(sceneMode==='game'){sceneMode='menu';botOn=false;clearLevel()}
   if(!silent){sfx.click();selected=0}
   const fmt=RIVAL_FORMATS[rivalCfg.format],dif=RIVAL_DIFFS[rivalCfg.difficulty],plan=arenaPlan(rivalCfg.count,rivalCfg.format);
+  const won=save.rivalsWon||0,played=save.rivalsPlayed||0,best=save.rivalBest||0;
+  const medals=RIVAL_DIFF_ORDER.map(k=>{const w=(save.rivalWins&&save.rivalWins[k])||0;return `<span class="medal${w?' on':''}">${RIVAL_DIFFS[k].name} ${w?'★'+w:'–'}</span>`;}).join('');
+  const traits=RIVAL_DEFS.map(d=>`<span class="traitChip"><i style="--c:${d.color}"></i>${d.name} · ${d.trait}</span>`).join('');
   const body=`<p>${fmt.desc}</p>
    <div class="arenaGrid">
      <div><small>Players</small><strong>${plan.players}</strong><span>${rivalCfg.count} rival${rivalCfg.count>1?'s':''} + you</span></div>
      <div><small>City blocks</small><strong>${plan.N}×${plan.N}</strong><span>${plan.blocks} blocks · grows with rivals</span></div>
      <div><small>Timer</small><strong>${fmtTime(plan.time)}</strong><span>${rivalCfg.format==='race'?'First to '+plan.goal.toFixed(1)+' m wins':'Most before time runs out'}</span></div>
-     <div><small>Rival skill</small><strong>${dif.name}</strong><span>${rivalCfg.difficulty==='rookie'?'Forgiving pace':rivalCfg.difficulty==='pro'?'Fair fight':'Ruthless wells'}</span></div>
+     <div><small>Rival skill</small><strong>${dif.name}</strong><span>${rivalCfg.difficulty==='rookie'?'Forgiving pace · ×0.8 XP':rivalCfg.difficulty==='pro'?'Fair fight · ×1 XP':'Ruthless wells · ×1.3 XP'}</span></div>
    </div>
-   <p class="muted small">Every well shares the same objects and the same timer. More rivals enlarge the arena from 3×3 up to 6×6 blocks. Use ← → to change an option or click to cycle.</p>`;
+   <p class="arenaRecord">Arena record · <b>${won}W / ${played}</b> · Best #${best||'–'} · Win streak ${save.rivalWinStreak||0}${save.rivalNemesis?' · Nemesis '+save.rivalNemesis:''}</p>
+   <div class="medals">${medals}</div>
+   <div class="traitChips">${traits}</div>
+   <p class="muted small">Every rival has a trait. More rivals enlarge the arena from 3×3 up to 6×6 blocks. Use ← → to change an option or click to cycle.</p>`;
   const items=[
     {id:'rivalCount',symbol:'rivals',label:'Rivals',value:`${rivalCfg.count} (${plan.players} players)`,run:dir=>{rivalCfg.count=clamp(rivalCfg.count+dir,1,7);afterRivalSetting(0)}},
     {id:'rivalFormat',symbol:'bolt',label:'Format',value:fmt.name,run:dir=>{const at=RIVAL_FORMAT_ORDER.indexOf(rivalCfg.format);rivalCfg.format=RIVAL_FORMAT_ORDER[(at+dir+RIVAL_FORMAT_ORDER.length)%RIVAL_FORMAT_ORDER.length];afterRivalSetting(1)}},
     {id:'rivalDiff',symbol:'gear',label:'Rival skill',value:dif.name,run:dir=>{const at=RIVAL_DIFF_ORDER.indexOf(rivalCfg.difficulty);rivalCfg.difficulty=RIVAL_DIFF_ORDER[(at+dir+RIVAL_DIFF_ORDER.length)%RIVAL_DIFF_ORDER.length];afterRivalSetting(2)}},
     choice('rivalStart','play','Start match',()=>startRival()),
-    choice('rivalBack','home','Main menu',()=>goHome(1))
+    choice('rivalBack','home','Main menu',()=>goHome(2))
   ];
-  panel('rivalSetup','Rival Arena',body,items,()=>goHome(1),selected);
+  panel('rivalSetup','Rival Arena',body,items,()=>goHome(2),selected);
 }
 function afterRivalSetting(row){
   saveRivalPrefs();persist();sfx.uiTick();rivalSetup(row,true);
@@ -5345,6 +5724,8 @@ function confirmOption(){
 }
 function cancel(){
   if(state==='playing'){pauseGame();return}
+  if(state==='lost'||state==='report'){sfx.click();restart();return}
+  if(state==='won')return;
   if(backAction){sfx.click();backAction()}
 }
 const navDirections={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
@@ -5360,7 +5741,7 @@ function bindUI(){
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.code;
     if(k==='Tab'){setDevice('keyboard');return}
-    if(!navDirections[k]&&!['Escape','KeyP','KeyF','KeyM','Enter','NumpadEnter','Space','Backspace'].includes(k))return;
+    if(!navDirections[k]&&!['Escape','KeyP','KeyF','KeyM','KeyR','KeyQ','KeyE','KeyV','Enter','NumpadEnter','Space','Backspace'].includes(k))return;
     setDevice('keyboard');
     if((k==='Enter'||k==='NumpadEnter'||k==='Space')&&e.target?.matches?.('button:focus-visible')&&state!=='playing'){
       if(e.repeat)e.preventDefault();
@@ -5368,21 +5749,32 @@ function bindUI(){
     }
     e.preventDefault();
     if(!e.repeat)unlockAudio();
+    // Buffer a confirm pressed during the short finish beat so it fires the result action.
+    if(state==='closing'){
+      if(!e.repeat&&(k==='Enter'||k==='NumpadEnter'||k==='Space'))queuedConfirm=true;
+      return;
+    }
+    if(k==='KeyV'&&!e.repeat){toggleViewMode();return}
     if(k==='KeyF'&&!e.repeat){fullscreen();return}
     if(k==='KeyM'&&!e.repeat){setMute(!save.muted);if(state==='settings')settings(settingsFrom,index);return}
+    if(k==='KeyR'&&!e.repeat){
+      if(['playing','paused','lost','report','won'].includes(state)){sfx.click();restart();}
+      return;
+    }
     if(k==='Escape'||k==='Backspace'||k==='KeyP'){
       if(!e.repeat&&(k!=='KeyP'||['playing','paused'].includes(state)))cancel();
       return;
     }
     if(state==='playing'){
       if(k==='Space'&&!e.repeat)gravityPulse();
-      if(navDirections[k])keys.add(k);
+      if(navDirections[k]||k==='KeyQ'||k==='KeyE')keys.add(k);
     }else if(navDirections[k]){
       if(!e.repeat||!['KeyW','KeyA','KeyS','KeyD'].includes(k))menuMove(navDirections[k]);
     }else if(!e.repeat)confirmOption();
   });
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{resetInput();pauseGame()});
+  addEventListener('focus',()=>resumeAudio());
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
       resetInput();pauseGame();
@@ -5404,9 +5796,12 @@ function bindUI(){
   });
   canvas.addEventListener('pointermove',e=>{
     if(e.pointerId!==joy.id)return;
-    const x=e.clientX-joy.ox,y=e.clientY-joy.oy,d=Math.max(40,Math.hypot(x,y));
-    joy.x=x/d;joy.y=y/d;
-    $('joystick').firstElementChild.style.transform=`translate(${joy.x*38}px,${joy.y*38}px)`;
+    const x=e.clientX-joy.ox,y=e.clientY-joy.oy,mag=Math.hypot(x,y);
+    const R=clamp(Math.min(innerWidth,innerHeight)*.1,48,84),dead=6;
+    const eff=Math.max(0,mag-dead)/R;
+    if(mag<.001||eff<=0){joy.x=joy.y=0;}
+    else{const m=Math.min(1,eff);joy.x=x/mag*m;joy.y=y/mag*m;}
+    $('joystick').firstElementChild.style.transform=`translate(${joy.x*R*.7}px,${joy.y*R*.7}px)`;
   });
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,releasePointer);
   addEventListener('gamepaddisconnected',e=>{
@@ -5436,9 +5831,9 @@ function axes(p){
   const mag=Math.min(1,(d-.18)/.79)/d;
   return [x*mag,y*mag];
 }
-let padX=0,padY=0;
+let padX=0,padY=0,padYaw=0;
 function pollPad(now){
-  padX=padY=0;
+  padX=padY=padYaw=0;
   if(!navigator.getGamepads||document.hidden||!document.hasFocus())return;
   let pads;
   try{pads=navigator.getGamepads()}catch(e){return}
@@ -5452,11 +5847,20 @@ function pollPad(now){
   const buttons=p.buttons.map(b=>b.pressed);
   const pressed=i=>buttons[i]&&!padPrevious[i];
   [padX,padY]=axes(p);
+  const rx=p.axes[2]||0;
+  padYaw=Math.abs(rx)>.22?clamp((Math.abs(rx)-.22)/.6,-1,1)*Math.sign(rx):0;
   const x=Math.abs(padX),y=Math.abs(padY);
   const dir=Math.max(x,y)<.51?'':x>y?(padX>0?'right':'left'):(padY>0?'down':'up');
-  if(dir||buttons.some((b,i)=>b&&!padPrevious[i]))setDevice('pad');
-  if(pressed(9)){if(state==='playing')pauseGame();else if(state==='paused')resumeGame();else if(state==='home')confirmOption()}
-  else if(pressed(1))cancel();
+  const anyPress=buttons.some((b,i)=>b&&!padPrevious[i]);
+  if(dir||anyPress){setDevice('pad');unlockAudio();}
+  if(state==='closing'){
+    if(pressed(0)||pressed(9))queuedConfirm=true;
+  }else if(pressed(9)){
+    if(state==='playing')pauseGame();
+    else if(state==='paused')resumeGame();
+    else if(['home','won','lost','report'].includes(state))confirmOption();
+  }else if(pressed(1))cancel();
+  else if(pressed(3)&&['paused','lost','report'].includes(state)){restart();}
   else if(pressed(0)||pressed(7)&&state==='playing'){
     if(state==='playing')gravityPulse();else confirmOption();
   }else if(state==='levels'&&(pressed(4)||pressed(5))){
@@ -5483,21 +5887,37 @@ function pollInput(){
 // game.js
 const RUSH_QUOTA=60, BONUS_LIMIT=30;
 const RUSH_THEMES=[3,1,2,9,4,7,0,8,5,6,10,11,12,16,13,14,19,18,15,20,21,22,23,24,17];
+const CHAIN_XP={11:20,16:35,21:50};
 let bonusEarned=0,runXp=0,rivalHudNext=0;
 let resultTimer,lastT=0,perfT=0,perfN=0,miniT=0,frameStats={},perfDelay=0;
+let queuedConfirm=false,playFrozen=0,scoreShown=0,goalMilestone=0,lastCountdownSec=99,pulseHintShown=false,firstMoveDone=false;
+let lastHudScore=-1,chainTierPrev='';
+let dailyRun=false,dailyBaseSeed=0;
 const _projV=new THREE.Vector3();
-const nextRush=()=>({
-  num:0,name:'Score Rush',theme:RUSH_THEMES[(round-1)%RUSH_THEMES.length],
-  N:4,seed:26873+3319*round,time:60,goal:Infinity,sizeMul:1
-});
+function dateKey(d=new Date()){return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate();}
+function dailySeed(){return dateKey(new Date());}
+function dailyCfg(r=1){
+  const seed=dailyBaseSeed||dailySeed();
+  return {num:0,name:'Daily Challenge',theme:(seed+r-1)%THEMES.length,N:4,seed:seed*17+3319*r,time:60,goal:Infinity,sizeMul:1,daily:true};
+}
+function nextRush(){
+  if(curCfg&&curCfg.daily)return dailyCfg(round);
+  return {num:0,name:'Score Rush',theme:RUSH_THEMES[(round-1)%RUSH_THEMES.length],N:4,seed:26873+3319*round,time:60,goal:Infinity,sizeMul:1};
+}
 function startLevel(n){
+  dailyRun=false;
   currentLevel=clamp(n|0,1,LEVEL_COUNT);mode='campaign';launch(LEVELS[currentLevel-1]);
 }
-function startRush(){bonusEarned=0;round=1;mode='rush';launch(nextRush())}
+function startRush(){dailyRun=false;bonusEarned=0;round=1;mode='rush';launch(nextRush())}
+function startDaily(){
+  bonusEarned=0;round=1;mode='rush';dailyRun=true;dailyBaseSeed=dailySeed();
+  // keep the day's seed stable while practicing: same city every run today
+  launch(dailyCfg(1));
+}
 function restart(){
   clearTimeout(resultTimer);
   if(mode==='rival')startRival();
-  else if(mode==='rush')startRush();
+  else if(mode==='rush'){if(dailyRun)startDaily();else startRush();}
   else startLevel(currentLevel);
 }
 function launch(cfg){
@@ -5505,15 +5925,28 @@ function launch(cfg){
   $('callout').textContent='';$('tip').textContent='';$('floaters').replaceChildren();
   const sp=$('speech');if(sp)sp.replaceChildren();
   unlockAudio();maxChain=0;bonusEarned=0;runXp=0;rivalResolved=false;rivalHudNext=0;sceneMode='game';
+  queuedConfirm=false;scoreShown=0;goalMilestone=0;lastCountdownSec=99;pulseHintShown=false;firstMoveDone=false;
+  lastHudScore=-1;chainTierPrev='';hitStop=0;camKick=0;clockHold=false;
   updateXPUI();
-  buildScene(cfg);setScreen('playing');
-  miniT=perfN=perfT=0;perfDelay=1;
-  syncHUD();drawRadar();transition();sfx.click();lastT=0;
+  if(mode==='campaign')save.lastPlay={mode:'campaign',level:currentLevel};
+  else if(mode==='rush'&&!cfg.daily)save.lastPlay={mode:'rush'};
+  else if(mode==='rival')save.lastPlay={mode:'rival'};
+  persistSoon();
+  setScreen('playing');transition();
+  buildScene(cfg);
+  syncHUD();drawRadar();sfx.go();
+  playFrozen=save.reduced?.04:.46;
+  lastT=0;miniT=perfN=perfT=0;perfDelay=1;
   if(mode==='campaign'){
-    if(currentLevel===1)hint(device==='pad'?'Move with the left stick. Swallow the marked objects.':device==='touch'?'Drag to move. Swallow the marked objects.':'Move with WASD or arrows. Swallow the marked objects.');
-    else if(currentLevel===2)hint('Chain bites within 2.1 seconds for up to double points.');
-    else if(currentLevel===LEVEL_COUNT)hint('Final level. Reach '+cfg.goal.toFixed(2)+' m and wake the Heart of the Hum.');
-  }else if(mode==='rush')hint('Catch yellow cabs for +2s. Chain 8 bites for +1s.');
+    const par=cfg.par||Math.max(1,cfg.time*.62);
+    if(currentLevel===1)hint(device==='pad'?'Move with the left stick. Swallow the glowing objects to grow. Reach '+cfg.goal.toFixed(2)+' m before 0:00.':device==='touch'?'Drag to move. Swallow the glowing objects to grow. Reach '+cfg.goal.toFixed(2)+' m before 0:00.':'Move with WASD or arrows. Swallow the glowing objects to grow. Reach '+cfg.goal.toFixed(2)+' m before 0:00.',6400);
+    else if(currentLevel===2)hint('Chain bites within 2.1 seconds for up to double points. 3★ pace: beat '+fmtTime(par)+'.',6000);
+    else if(currentLevel===3)hint('3★ pace: beat '+fmtTime(par)+'. Finish within 33% more time for 2★.',5200);
+    else if(currentLevel===LEVEL_COUNT)hint('Final level. Reach '+cfg.goal.toFixed(2)+' m before 0:00. 3★ pace: beat '+fmtTime(par)+'.',5600);
+    else hint('3★ pace · beat '+fmtTime(par),3400);
+  }else if(mode==='rush'){
+    hint(curCfg.daily?'Daily Challenge · same city all day. Cabs +2s, every 8th bite +1s.':'Catch yellow cabs for +2s. Chain 8 bites for +1s.',4200);
+  }
   else if(mode==='rival'){
     const f=rivalCfg.format;
     hint(f==='race'?`First to ${cfg.goal.toFixed(2)} m wins. Use your pulse to break away.`:f==='feast'?'Swallow more objects than every rival before time runs out.':'Out-score every rival. Cabs and chains are worth the most.',5600);
@@ -5521,34 +5954,66 @@ function launch(cfg){
   }
 }
 function advanceRound(){
+  timeLeft+=2;
   const carry={score,totalEaten,buildingsEaten,timeLeft,elapsed,streak,lastEatAt};
   round++;buildScene(nextRush());
   ({score,totalEaten,buildingsEaten,timeLeft,elapsed,streak,lastEatAt}=carry);
-  transition();callout('District '+round+'  /  '+curTheme.name,1850);
-  sfx.unlock();lastT=0;
+  transition();
+  callout((curCfg.daily?'Daily district ':'District ')+round+'  /  '+curTheme.name+'  +2s',1850);
+  sfx.unlock();sfx.chainMilestone(2);vibrate(30);
+  shockwave(hole.x,hole.z,'#ffd45a',hole.r*2.6,1.1);
+  camKick=Math.min(.09,camKick+.06);
+  if(round>1&&(round-1)%5===0){addXP(60,{silent:true});spawnFloater(hole.x,1.6,hole.z,'+60 XP <small>DISTRICT '+round+'</small>','xp-fly');}
+  save.rushDepth=Math.max(save.rushDepth||0,round);
+  playFrozen=save.reduced?.04:.4;
+  lastT=0;
 }
-function xpCardHTML(){
+function xpCardHTML(parts){
   const p=profileFromXp(save.xp||0),rank=rankForLevel(p.level);
+  const next=nextSkinUnlock(p,totalStars(),masteredWorlds());
+  const items=parts&&parts.length?`<div class="xpParts">${parts.map(([l,a])=>`<span>${l} <b>+${number(a)}</b></span>`).join('')}</div>`:'';
   return `<div class="xpCard">
     <div class="xpCardTop"><span>+${number(runXp)} XP this run</span><b>Lv ${p.level} · ${rank.name}</b></div>
+    ${items}
     <div class="xpBar"><i style="width:${(p.pct*100).toFixed(1)}%"></i></div>
-    <small>${number(p.xp)} / ${number(p.need)} XP to level ${p.level+1}</small>
+    <small>${number(p.xp)} / ${number(p.need)} XP to level ${p.level+1}${next?' · '+next.text:''}</small>
   </div>`;
+}
+function finishBeat(){
+  callout('CLEAR!',1100);
+  if(typeof burst==='function')burst({kind:'building',r:1.4});
+  shockwave(hole.x,hole.z,'#ffd45a',hole.r*3.1,1.2);
+  camKick=Math.min(.16,camKick+.10);
+  shake=Math.min(.6,shake+.18);
+  sfx.win();vibrate(40);
 }
 function onLevelWon(){
   if(state!=='playing'||mode!=='campaign')return;
-  const n=currentLevel,cfg=curCfg,pct=timeLeft/levelInfo.time,stars=pct>=.38?3:pct>=.2?2:1;
-  const first=!(save.stars[n]>0);
-  const prev=save.best[n]||0;
-  save.stars[n]=Math.max(stars,save.stars[n]||0);
-  save.best[n]=Math.max(prev,score);save.unlocked=Math.max(save.unlocked,Math.min(LEVEL_COUNT,n+1));
-  const clearBonus=30+stars*28+Math.round(timeLeft*.55)+(first?70:0)+(n>50?20:0);
+  const n=currentLevel,cfg=curCfg;
+  const par=cfg.par||Math.max(1,cfg.time*.62);
+  const stars=elapsed<=par+.02?3:elapsed<=par*1.33+.02?2:1;
+  const prevStars=save.stars[n]||0;
+  const first=prevStars===0;
+  const prevBest=save.best[n]||0;
+  const prevLeft=save.bestLeft[n]||0;
+  save.stars[n]=Math.max(stars,prevStars);
+  save.best[n]=Math.max(prevBest,score);
+  save.bestLeft[n]=Math.max(prevLeft,Math.ceil(timeLeft*10)/10);
+  save.unlocked=Math.max(save.unlocked,Math.min(LEVEL_COUNT,n+1));
+  if(save.fails)delete save.fails[n];
+  const newBest=prevBest>0&&score>prevBest;
+  const parts=[];let clearBonus=0;
+  const addPart=(label,amt)=>{amt=Math.round(amt);if(amt>0){clearBonus+=amt;parts.push([label,amt]);}};
+  addPart('Clear '+(stars===3?'★★★':stars===2?'★★':'★'),30+stars*28);
+  addPart('Time left',timeLeft*.55);
+  if(first)addPart('First clear',70);
+  if(n>50)addPart('Deep city',20);
+  if(newBest)addPart('New best',Math.max(20,Math.round((score-prevBest)/150)));
   addXP(clearBonus,{silent:true});
-  persist();sfx.win();vibrate(40);syncHUD();
+  persist();
   const done=n===LEVEL_COUNT;
   const next=done?null:LEVELS[n];
   const nextNewWorld=!!next&&next.world>=BASE_WORLD_COUNT&&next.step===0;
-  // Highlight a freshly unlocked story chapter at the milestones.
   let storyLine='';
   const wl=WORLD_LEVELS[cfg.world],cleared=wl.filter(l=>(save.stars[l.num]||0)>0).length;
   const chapIdx=cleared===wl.length?2:(wl.length<=5?cleared===2:cleared===4)?1:-1;
@@ -5556,44 +6021,103 @@ function onLevelWon(){
     const ch=WORLD_STORIES[cfg.world].chapters[chapIdx];
     storyLine=`<p class="storyUnlock">${icon('book')} New chapter unlocked · <b>${ch.title}</b></p>`;
   }
-  closeRun(()=>panel('won',done?'Heart of the Hum':'Level clear',`${starRow(stars)}
-      <p>Level ${padded(n)} / ${LEVEL_COUNT} · ${curCfg.name} · ${THEMES[cfg.world].name}</p>
-      <div class="statline">${stat('Score',number(score))}${stat('Time left',fmtTime(timeLeft))}${stat('Swallowed',totalEaten)}</div>
-      ${xpCardHTML()}
+  // Fold the next world's opening chapter into this panel so it never gates play.
+  let nextChapter='';
+  if(nextNewWorld){
+    const ch=WORLD_STORIES[next.world].chapters[0],th=THEMES[next.world];
+    nextChapter=`<p class="nextChapter"><b>${th.name} · Chapter 1 · ${ch.title}</b><br>${ch.text}</p>`;
+  }
+  let nearLine='';
+  if(stars<3)nearLine=`<p class="nearMiss"><b>Finish in ${fmtTime(par)} for ★★★</b> · ${fmtTime(Math.max(1,Math.ceil(par*1.33)))} for ★★</p>`;
+  else nearLine='<p class="nearMiss gold">★★★ Perfect pace!</p>';
+  const bestLine=newBest?`<p class="newBest">New best score · +${number(score-prevBest)} over ${number(prevBest)}</p>`:'';
+  finishBeat();
+  const shownStars=save.stars[n]||stars;
+  closeRun(()=>{
+    panel('won',done?'Heart of the Hum':'Level clear',
+      `${starRow(shownStars,true)}
+      <p>Level ${padded(n)} / ${LEVEL_COUNT} · ${cfg.name} · ${THEMES[cfg.world].name}</p>
+      ${nearLine}${bestLine}
+      <div class="statline">${stat('Score',number(score))}${stat('Time left',fmtTime(timeLeft))}${stat('3★ pace',fmtTime(par))}</div>
+      ${xpCardHTML(parts)}
       ${storyLine}
+      ${nextChapter}
       <p>${done?'Campaign complete. '+totalStars()+' of '+TOTAL_STARS+' stars collected. Every world is singing.':'Next up · '+next.name+' · '+THEMES[next.world].name}</p>`,
-      [choice('nextBtn','play',done?'Level select':nextNewWorld?'Next chapter':'Next level',()=>done?openLevels():playLevel(n+1)),
-        choice('winReplayBtn','retry','Play again',restart),
-        ...(!done?[choice('winLevelsBtn','levels','Level select',openLevels)]:[]),
-        choice('winHomeBtn','home','Main menu',()=>goHome())],()=>goHome()));
+      [choice('nextBtn','play',done?'Level select':nextNewWorld?'Next chapter':'Next level',()=>{
+          if(nextNewWorld){save.storySeen[next.world]=true;persist();}
+          done?openLevels():playLevel(n+1);
+        }),
+       ...(!done?[choice('winLevelsBtn','levels','Level select',openLevels)]:[]),
+       choice('winHomeBtn','home','Main menu',()=>goHome())],()=>goHome());
+    for(let i=0;i<shownStars;i++)setTimeout(()=>sfx.star(i),160+i*170);
+    if(newBest)setTimeout(()=>sfx.newBest(),120);
+  });
 }
 function onTimeUp(){
   if(state!=='playing')return;
-  syncHUD();vibrate(40);
+  vibrate(40);
   if(mode==='rush'){
     const best=score>save.rushBest;
     save.rushBest=Math.max(save.rushBest,score);
+    save.rushDepth=Math.max(save.rushDepth||0,round);
     addXP(Math.round(score/50)+(round-1)*30,{silent:true});
+    let dailyLine='';
+    if(curCfg.daily){
+      const today=dateKey();
+      if(save.dailyLast!==today){
+        const y=new Date();y.setUTCDate(y.getUTCDate()-1);
+        save.dailyStreak=save.dailyLast===dateKey(y)?(save.dailyStreak||0)+1:1;
+        save.dailyLast=today;save.dailyBest=score;
+        dailyLine=`<p class="dailyLine">Daily streak · <b>${save.dailyStreak} day${save.dailyStreak===1?'':'s'}</b> · Today's best ${number(save.dailyBest)}</p>`;
+      }else{
+        save.dailyBest=Math.max(save.dailyBest||0,score);
+        dailyLine=`<p class="dailyLine">Daily streak · <b>${save.dailyStreak||1} day${(save.dailyStreak||1)===1?'':'s'}</b> · Today's best ${number(save.dailyBest)}</p>`;
+      }
+    }
     persist();
     if(best)sfx.win();else sfx.unlock();
-    closeRun(()=>panel('report',best?'New record':'Run complete',
-      `<p>Score Rush · District ${round} · ${curTheme.name}</p><div class="statline">${stat('Score',number(score))}${stat('Best',number(save.rushBest))}</div>
+    const daily=curCfg.daily;
+    closeRun(()=>panel('report',daily?'Daily Challenge':best?'New record':'Run complete',
+      `<p>${daily?'Daily Challenge':'Score Rush'} · District ${round} · ${curTheme.name}</p>
+       <div class="statline">${daily
+         ? stat('Score',number(score))+stat("Today's best",number(Math.max(save.dailyBest||0,score)))+stat('Streak',(save.dailyStreak||1)+'d')
+         : stat('Score',number(score))+stat('Best',number(save.rushBest))}</div>
+       ${dailyLine}
        ${xpCardHTML()}
        <p>${totalEaten} swallowed · Longest chain ${maxChain}</p>`,
-      [choice('rushRetry','retry','Run again',startRush),choice('rushExit','home','Main menu',()=>goHome(2))],()=>goHome(2)));
+      [choice('rushRetry','retry','Run again',daily?startDaily:startRush),choice('rushExit','home','Main menu',()=>goHome(3))],()=>goHome(3)));
   }else if(mode==='campaign'){
+    const n=currentLevel;
+    const pct=clamp((hole.rTarget-START_R)/(levelInfo.goal-START_R),0,1);
+    const gap=Math.max(0,levelInfo.goal-hole.rTarget);
+    const prevR=save.bestRadius[n]||0;
+    const newBest=hole.rTarget>prevR+.005;
+    save.bestRadius[n]=Math.round(Math.max(prevR,hole.rTarget)*100)/100;
+    save.fails=save.fails||{};save.fails[n]=(save.fails[n]||0)+1;
     persist();sfx.lose();
-    closeRun(()=>panel('lost','Time’s up',`<p>Level ${padded(currentLevel)} / ${LEVEL_COUNT} · ${curCfg.name} · ${curTheme.name}</p>
-      <div class="statline">${stat('Radius',hole.rTarget.toFixed(2)+' m')}${stat('Goal',levelInfo.goal.toFixed(2)+' m')}${stat('Swallowed',totalEaten)}</div>
-      ${xpCardHTML()}
-      <p>Try the gravity pulse near a group of smaller targets. Chain bites to reach double points at 11.</p>`,
-      [choice('retryBtn','retry','Try again',restart),choice('loseLevelsBtn','levels','Level select',openLevels),
+    const snacks=Math.max(1,Math.round(gap/.085));
+    const tip=pct>=.85?'One big swallow away — herd buildings together and fire Gravity Pulse into the cluster.':pct>=.6?'Fire Gravity Pulse beside a group of small targets, then keep biting to reach double points at 11.':'Chain bites within 2.1 seconds for up to double points. Yellow Sky Cabs are worth big points.';
+    const stuck=(save.fails[n]||0)>=2;
+    closeRun(()=>panel('lost','Time’s up',
+      `<p>Level ${padded(n)} / ${LEVEL_COUNT} · ${curCfg.name} · ${curTheme.name}</p>
+       <p class="nearMiss"><b>${Math.round(pct*100)}% to goal</b> · ${gap.toFixed(2)} m short — about ${snacks} snack${snacks>1?'s':''}${newBest?' · <span class="gold">New best size!</span>':prevR?` · Best ${prevR.toFixed(2)} m`:''}</p>
+       <div class="statline">${stat('Size',hole.rTarget.toFixed(2)+' m')}${stat('Goal',levelInfo.goal.toFixed(2)+' m')}${stat('Swallowed',totalEaten)}</div>
+       ${xpCardHTML()}
+       <p>${tip}</p>`,
+      [choice('retryBtn','retry','Try again',restart),
+       ...(stuck?[choice('loseRushBtn','bolt','Change it up · Score Rush',startRush),choice('loseRivalBtn','rivals','Change it up · Rival Arena',()=>startRival())]:[]),
+       choice('loseLevelsBtn','levels','Level select',openLevels),
        choice('loseHomeBtn','home','Main menu',()=>goHome())],()=>goHome()));
   }
 }
 function closeRun(fn){
   setScreen('closing');botOn=false;clearTimeout(resultTimer);
-  resultTimer=setTimeout(()=>{if(state==='closing')fn()},840);
+  const wait=save.reduced?60:420;
+  resultTimer=setTimeout(()=>{
+    if(state!=='closing')return;
+    fn();
+    if(queuedConfirm){queuedConfirm=false;if(options[index])confirmOption();}
+  },wait);
 }
 function spawnFloater(x,y,z,html,cls='',color=''){
   const v=_projV.set(x,y,z).project(camera);
@@ -5618,20 +6142,36 @@ function spawnScreamBubble(x,z,text,cls=''){
   setTimeout(()=>{el.remove();liveBubbles=Math.max(0,liveBubbles-1)},1000);
 }
 function onEatFX(o,pts,mult,base,count,xpGain=0){
-  const big=o.kind==='building';
-  spawnFloater(o.x,Math.min(o.h*.65,2.5),o.z,'+'+number(pts)+(xpGain?` <small>+${xpGain} XP</small>`:''),big||o.type==='taxi'?'big':'',o.type==='taxi'?'#ffe054':'');
-  if(count===11){
-    if(mode!=='rush')callout('Double points!');
-    addXP(20,{silent:true});spawnFloater(o.x,Math.min(o.h*.65,2.5)+.5,o.z,'+20 XP <small>CHAIN</small>','xp-fly');
-  }else if(count===16&&mode!=='rush'){callout('Unstoppable!');addXP(35,{silent:true})}
-  else if(count===21&&mode!=='rush'){callout('City Eater!');addXP(50,{silent:true})}
+  const big=o.kind==='building'||o.r>=.8||o.type==='taxi';
+  const tier=Math.min(4,Math.floor((count-1)/5));
+  const multTxt=mult>1.051?` <small>×${mult.toFixed(1)}</small>`:'';
+  spawnFloater(o.x,Math.min(o.h*.65,2.5),o.z,'+'+number(pts)+multTxt+(xpGain?` <small>+${xpGain} XP</small>`:''),'tier'+tier+(big?' big':''),o.type==='taxi'?'#ffe054':'');
+  if(mode!=='rush'){
+    if(count===5){callout('On a roll!',820);sfx.chainTier();vibrate(10);}
+    else if(count===8){callout('Feeding frenzy!',900);sfx.chainTier();vibrate(14);}
+    else if(count===11)callout('Double points!');
+    else if(count===16)callout('Unstoppable!');
+    else if(count===21)callout('City Eater!');
+    else if(count>21&&count%5===0)callout('Chain ×'+count+'!',900);
+  }
+  let milestone=CHAIN_XP[count]||0;
+  if(!milestone&&count>21&&count%5===0)milestone=50+Math.round((count-21)/5)*15;
+  if(milestone>0&&mode!=='rival'){
+    addXP(milestone,{silent:true});
+    spawnFloater(o.x,Math.min(o.h*.65,2.5)+.5,o.z,`+${milestone} XP <small>CHAIN</small>`,'xp-fly');
+    sfx.chainMilestone(Math.min(4,Math.floor((count-1)/6)+1));vibrate(22);
+  }
   if(o.type==='taxi'){tone(878,.21,'sine',.13,0,1466);vibrate(18)}
   if(big)sfx.eatBig(o.r,count);else sfx.eatSmall(o.r,count);
 }
 const setText=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
+function bumpEl(el){
+  if(!el||save.reduced)return;
+  el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');
+}
 function syncHUD(){
   const rush=mode==='rush',rival=mode==='rival';
-  setText('hudLevel',rival?`Rival Arena  /  ${RIVAL_FORMATS[rivalCfg.format].short}`:rush?'Score Rush  /  '+padded2(round):'Level '+padded(currentLevel)+' / '+LEVEL_COUNT+'  /  '+curTheme.name);
+  setText('hudLevel',rival?`Rival Arena  /  ${RIVAL_FORMATS[rivalCfg.format].short}`:rush?((curCfg.daily?'Daily Challenge  /  ':'Score Rush  /  ')+padded2(round)):'Level '+padded(currentLevel)+' / '+LEVEL_COUNT+'  /  '+curTheme.name);
   setText('hudName',rival?`${rivalCfg.count+1} wells · ${curTheme.name}`:rush?curTheme.name:curCfg.name);
   let ratio,goal;
   if(rival){
@@ -5649,15 +6189,67 @@ function syncHUD(){
     goal=[roundEaten+' / '+RUSH_QUOTA,'District ×'+(1+(round-1)*.25).toFixed(2)];
   }else{
     ratio=(hole.rTarget-START_R)/(levelInfo.goal-START_R);
-    goal=[hole.rTarget.toFixed(2)+' m','Goal '+levelInfo.goal.toFixed(2)+' m'];
+    goal=['Size '+hole.rTarget.toFixed(2)+' m','Goal '+levelInfo.goal.toFixed(2)+' m'];
   }
   $('goalFill').style.transform='scaleX('+clamp(ratio,0,1)+')';
   const g=$('hudGoal'),label=goal.join('|');
   if(g.dataset.label!==label){g.dataset.label=label;g.innerHTML=`<span>${goal[0]}</span><span>${goal[1]}</span>`}
-  setText('score',number(score));setText('clock',fmtTime(timeLeft));
-  $('clock').parentElement.classList.toggle('urgent',timeLeft<=10);
-  setText('chain',streak>1&&elapsed-lastEatAt<2.1?`${streak} chain  ·  ×${(1+.1*Math.min(10,streak-1)).toFixed(1)}`:'');
-  if(streak>1&&elapsed-lastEatAt<2.1)$('chain').style.setProperty('--time',(1-(elapsed-lastEatAt)/2.1).toFixed(3));
+  // Goal milestones in campaign play
+  if(mode==='campaign'&&state==='playing'){
+    if(goalMilestone<1&&ratio>=.5){goalMilestone=1;callout('Halfway there!',900);bumpEl($('goalFill').parentElement);}
+    else if(goalMilestone<2&&ratio>=.8){goalMilestone=2;callout('Almost there!',900);bumpEl($('goalFill').parentElement);}
+    else if(goalMilestone<3&&ratio>=.95){goalMilestone=3;callout('One bite to go!',900);bumpEl($('goalFill').parentElement);}
+  }
+  // Score rolls up instead of snapping
+  if(scoreShown<score)scoreShown=Math.min(score,scoreShown+Math.max(1,(score-scoreShown)*.24));
+  else if(scoreShown>score)scoreShown=score;
+  const shown=Math.round(scoreShown);
+  if(shown!==lastHudScore){
+    if(lastHudScore>=0&&shown>lastHudScore)bumpEl($('score'));
+    lastHudScore=shown;setText('score',number(shown));
+  }
+  setText('clock',fmtTime(Math.max(0,timeLeft)));
+  const urgent=timeLeft<=10;
+  $('clock').parentElement.classList.toggle('urgent',urgent);
+  // Final ten seconds: one tick per second, heartbeat under five
+  if(mode!=='rival'&&state==='playing'&&urgent&&timeLeft>0){
+    const sec=Math.ceil(timeLeft);
+    if(sec!==lastCountdownSec&&sec<=10){
+      lastCountdownSec=sec;
+      sfx.countdown(sec<=3);
+      if(sec<=5)sfx.heartbeat();
+      vibrate(sec<=3?12:6);
+    }
+  }
+  // Live star pace: stars dim as their thresholds pass
+  const paceEl=$('pace');
+  if(paceEl){
+    if(mode==='campaign'&&state==='playing'&&curCfg.par){
+      const par=curCfg.par;
+      const n=elapsed<=par+.02?3:elapsed<=par*1.33+.02?2:1;
+      const key=String(n);
+      if(paceEl.dataset.n!==key){
+        paceEl.dataset.n=key;
+        paceEl.innerHTML=[0,1,2].map(i=>icon('star',i<n?'on':'')).join('');
+        paceEl.title=n===3?'On ★★★ pace':n===2?'On ★★ pace':'Finish before the clock for ★';
+        if(n<3&&lastCountdownSec!==-1&&elapsed>par)bumpEl(paceEl);
+      }
+    }else if(paceEl.dataset.n){
+      paceEl.dataset.n='';paceEl.innerHTML='';
+    }
+  }
+  // Chain readout with escalating tiers
+  const chaining=streak>1&&elapsed-lastEatAt<2.1;
+  const chainEl=$('chain');
+  if(chaining){
+    const tier=streak>=11?'t3':streak>=8?'t2':streak>=5?'t1':'';
+    const text=`${streak} chain  ·  ×${(1+.1*Math.min(10,streak-1)).toFixed(1)}`;
+    if(chainEl.textContent!==text)chainEl.textContent=text;
+    if(chainTierPrev!==tier){chainEl.dataset.tier=tier;if(tier)bumpEl(chainEl);chainTierPrev=tier;}
+    chainEl.style.setProperty('--time',(1-(elapsed-lastEatAt)/2.1).toFixed(3));
+  }else if(chainEl.textContent){
+    chainEl.textContent='';chainEl.dataset.tier='';chainTierPrev='';
+  }
   const pulse=$('pulseBtn');
   pulse.classList.toggle('ready',pulseCooldown<=0);
   pulse.classList.toggle('cooling',pulseCooldown>0);
@@ -5709,7 +6301,19 @@ function botDrive(){
 function step(dt){
   if(state==='playing'){
     if(botOn)botDrive();else pollInput();
-    updatePlaying(dt);
+    const frozenNow=playFrozen>0;
+    if(playFrozen>0)playFrozen=Math.max(0,playFrozen-dt);
+    clockHold=frozenNow;
+    if(mode==='campaign'&&currentLevel===1&&!firstMoveDone){
+      if(Math.hypot(input.x,input.y)>.08)firstMoveDone=true;else clockHold=true;
+    }
+    if(mode==='campaign'&&currentLevel===1&&!pulseHintShown&&totalEaten>=3&&!clockHold&&$('tip').textContent===''){
+      pulseHintShown=true;
+      hint(device==='pad'?'Press A or RT to fire Gravity Pulse and pull in a feast.':device==='touch'?'Tap Gravity pulse to pull in a feast.':'Press Space to fire Gravity Pulse and pull in a feast.',5600);
+    }
+    const sim=hitStop>0?.16:1;
+    if(hitStop>0)hitStop=Math.max(0,hitStop-dt);
+    updatePlaying(dt*sim);
     if((miniT-=dt)<=0){drawRadar();miniT=.078}
     syncHUD();
   }
@@ -5749,6 +6353,8 @@ function frame(now){
 let needsRepaint=true;
 window.addEventListener('resize',()=>needsRepaint=true);
 window.addEventListener('beforeunload',()=>{if(progressSaveTimer)persist()});
+window.addEventListener('pagehide',()=>{if(progressSaveTimer)persist()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&progressSaveTimer)persist()});
 
 // Keep the original tuning surface available for local playtests.
 function simulateGreedy(cfg){
@@ -5764,7 +6370,7 @@ function simulateGreedy(cfg){
     });
     if(best<0)break;
     const o=targets.splice(best,1)[0];
-    t+=Math.max(0,dist-r*.66)/(5.3+r*.98)+.13;
+    t+=Math.max(0,dist-r*.66)/(5.3+r*1.4)+.13;
     x=o.x;z=o.z;r=Math.sqrt(r*r+GROW_K*o.r*o.r);eaten++;
     if(o.kind==='building')buildings++;
     if(reachedAt===null&&r>=cfg.goal)reachedAt=+t.toFixed(1);
@@ -5773,7 +6379,8 @@ function simulateGreedy(cfg){
   return {num:cfg.num,goal:cfg.goal,theme:curTheme.id,N:cfg.N,time:cfg.time,reachedAt,ratio:reachedAt===null?null:+(reachedAt/cfg.time).toFixed(2),finalR:+r.toFixed(2),eaten,buildings,total:n};
 }
 window.__HC={
-  startLevel,playLevel,startRush,startRival,goHome,openLevels,pauseGame,resumeGame,rivalSetup,openJournal,
+  startLevel,playLevel,startRush,startDaily,startRival,rivalSetup,goHome,openLevels,pauseGame,resumeGame,openJournal,
+  setViewMode,toggleViewMode,
   simulate(n){return simulateGreedy(LEVELS[n-1])},
   simulateAll(){return LEVELS.map(simulateGreedy)},
   dumpLevel(n){
@@ -5788,7 +6395,7 @@ window.__HC={
   auto(on){botOn=!!on},
   addXp(amount){return addXP(amount||0)},
   setRivalCfg(cfg){if(cfg&&cfg.count!==undefined)rivalCfg.count=clamp(cfg.count|0,1,7);if(cfg&&RIVAL_FORMATS[cfg.format])rivalCfg.format=cfg.format;if(cfg&&RIVAL_DIFFS[cfg.difficulty])rivalCfg.difficulty=cfg.difficulty;saveRivalPrefs();persist()},
-  get info(){return {state,mode,sceneMode,currentLevel,hole:{x:hole.x,z:hole.z,r:hole.r,rt:hole.rTarget},goal:levelInfo.goal,time:levelInfo.time,timeLeft,elapsed,score,streak,round,roundEaten,bonusEarned,magnet,pulseCooldown,objects:objects.length,falling:falling.length,frame:renderer.info.render.frame,scale:dprCur,post:usePost(),xp:save.xp||0,level:profileFromXp(save.xp||0).level,runXp,crowd:humans.length,rivals:rivals.map(r=>({name:r.name,x:r.x,z:r.z,r:r.r,rt:r.rTarget,score:r.score,eaten:r.eaten})),rivalCfg:{...rivalCfg},crowdPanics,rivalResolved,cameraType:camera.type,fov:+camera.fov.toFixed(1),camPitch:+camPitch.toFixed(3),worldHeight:+worldHeight.toFixed(2),arenaN:levelInfo.N||0,levelCount:LEVEL_COUNT,worldCount:WORLD_COUNT,...frameStats}},
+  get info(){return {state,mode,sceneMode,view:viewMode,currentLevel,hole:{x:hole.x,z:hole.z,r:hole.r,rt:hole.rTarget},goal:levelInfo.goal,time:levelInfo.time,timeLeft,elapsed,score,streak,round,roundEaten,bonusEarned,magnet,pulseCooldown,objects:objects.length,falling:falling.length,frame:renderer.info.render.frame,scale:dprCur,post:usePost(),xp:save.xp||0,level:profileFromXp(save.xp||0).level,runXp,crowd:humans.length,rivals:rivals.map(r=>({name:r.name,x:r.x,z:r.z,r:r.r,rt:r.rTarget,score:r.score,eaten:r.eaten})),rivalCfg:{...rivalCfg},crowdPanics,rivalResolved,cameraType:camera.type,fov:+camera.fov.toFixed(1),camPitch:+camPitch.toFixed(3),worldHeight:+worldHeight.toFixed(2),arenaN:levelInfo.N||0,levelCount:LEVEL_COUNT,worldCount:WORLD_COUNT,...frameStats}},
   save
 };
 
@@ -5804,8 +6411,20 @@ window.check = {
       r: +hole.rTarget.toFixed(2), goal: levelInfo.goal, timeLimit: levelInfo.time, objects: objects.length,
       cameraType: camera.type, fov: +camera.fov.toFixed(1), crowd: humans.length, arenaN: levelInfo.N };
   },
-  starFor(n, ratio) { startLevel(n); timeLeft = LEVELS[n - 1].time * ratio; onLevelWon(); return save.stars[n] || 0; },
+  starFor(n, mode) {
+    startLevel(n);
+    const par = LEVELS[n - 1].par;
+    elapsed = mode === 'p3' ? par - 0.05 : mode === 'p2' ? par * 1.2 : par * 1.5;
+    timeLeft = LEVELS[n - 1].time - elapsed;
+    onLevelWon();
+    return save.stars[n] || 0;
+  },
+  view() { return { view: viewMode, yaw: +yaw.toFixed(3), pitch: +camPitch.toFixed(3), fov: +camera.fov.toFixed(1) }; },
+  level(n) { return { par: LEVELS[n - 1].par, time: LEVELS[n - 1].time, goal: LEVELS[n - 1].goal }; },
+  finishSoon() { queuedConfirm = true; return state; },
   timeout(n) { startLevel(n); timeLeft = .005; updatePlaying(.01); return state; },
+  dailyTimeout() { startDaily(); timeLeft = .005; updatePlaying(.01); return state; },
+  dailyInfo() { return { mode, daily: !!curCfg.daily, seed: curCfg.seed }; },
   rush() {
     startRush(); botOn = true;
     const start = { ...save.stars };
@@ -5861,9 +6480,14 @@ window.check = {
   }
 };
 function boot(){
-  try{initScene()}catch(e){$('graphicsError').hidden=false;console.error(e);return}
+  try{initViewPreference();initScene()}catch(e){$('graphicsError').hidden=false;console.error(e);return}
   restoreRivalPrefs();applyHoleSkin(save.skin);updateXPUI();
   bindUI();goHome();requestAnimationFrame(frame);
+}
+function initViewPreference(){
+  viewMode=save.view==='2.5d'?'2.5d':'3d';
+  camYawTarget=CAM_YAW;setYaw(CAM_YAW);
+  camPitch=viewMode==='3d'?VIEW_3D.pitch:VIEW_25D.pitch;
 }
 boot();
 

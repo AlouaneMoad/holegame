@@ -1,7 +1,6 @@
 function updatePlaying(dt) {
   moveTargets(dt);
-  elapsed += dt;
-  timeLeft -= dt;
+  if (!clockHold) { elapsed += dt; timeLeft -= dt; }
 
   const r = hole.r;
   const sp = 5.3 + r * 1.4;
@@ -108,7 +107,7 @@ function swallow(o, idx) {
   const dur = Math.min(.9,.46+o.r*.15)+(taxi?.16:0);
   const tilt = (o.kind === 'building' ? 0.55 : 0.85) * (0.6 + Math.random() * 0.6);
   o.fall = {
-    t: 0, dur, x0: o.x, z0: o.z, y0: o.group.position.y, rot: o.rot,
+    t: 0, dur, x0: o.x + (o.pullX || 0), z0: o.z + (o.pullZ || 0), y0: o.group.position.y, rot: o.rot,
     rx: (hole.z-o.z)/hole.r*tilt+(taxi?1.27:0), rz: (o.x-hole.x)/hole.r*tilt,
     spin: (Math.random() - 0.5) * 2.2, s: o.s, h: o.h, big: bigFall
   };

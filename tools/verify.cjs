@@ -18,8 +18,20 @@ window.check = {
       r: +hole.rTarget.toFixed(2), goal: levelInfo.goal, timeLimit: levelInfo.time, objects: objects.length,
       cameraType: camera.type, fov: +camera.fov.toFixed(1), crowd: humans.length, arenaN: levelInfo.N };
   },
-  starFor(n, ratio) { startLevel(n); timeLeft = LEVELS[n - 1].time * ratio; onLevelWon(); return save.stars[n] || 0; },
+  starFor(n, mode) {
+    startLevel(n);
+    const par = LEVELS[n - 1].par;
+    elapsed = mode === 'p3' ? par - 0.05 : mode === 'p2' ? par * 1.2 : par * 1.5;
+    timeLeft = LEVELS[n - 1].time - elapsed;
+    onLevelWon();
+    return save.stars[n] || 0;
+  },
+  view() { return { view: viewMode, yaw: +yaw.toFixed(3), pitch: +camPitch.toFixed(3), fov: +camera.fov.toFixed(1) }; },
+  level(n) { return { par: LEVELS[n - 1].par, time: LEVELS[n - 1].time, goal: LEVELS[n - 1].goal }; },
+  finishSoon() { queuedConfirm = true; return state; },
   timeout(n) { startLevel(n); timeLeft = .005; updatePlaying(.01); return state; },
+  dailyTimeout() { startDaily(); timeLeft = .005; updatePlaying(.01); return state; },
+  dailyInfo() { return { mode, daily: !!curCfg.daily, seed: curCfg.seed }; },
   rush() {
     startRush(); botOn = true;
     const start = { ...save.stars };
@@ -99,8 +111,9 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     assert.equal(home.info.cameraType, 'PerspectiveCamera');
     assert.equal(home.info.levelCount, 200);
     assert.equal(home.info.worldCount, 25);
-    assert.deepEqual(home.menu, ['Play campaign', 'Rival Arena', 'Score Rush', 'Level select', 'Story Journal', 'How to play', 'Settings']);
-    console.log('Home', home.menu.join(' | '));
+    assert.deepEqual(home.menu, ['Play campaign', 'Daily Challenge', 'Rival Arena', 'Score Rush', 'Level select', 'Story Journal', 'How to play', 'Settings']);
+    assert.equal(home.info.view, '2.5d');
+    console.log('Home', home.menu.join(' | '), '· view', home.info.view);
 
     // Audio hooks and real-time crowd behaviour
     console.log('Audio', await p.evaluate(() => check.audio()));
@@ -152,10 +165,11 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     assert.equal(await p.locator('#worldTitle').textContent(), 'The Nexus');
     await p.evaluate(() => __HC.goHome(0));
 
-    // Star thresholds still work (fresh level records)
+    // Par-based star thresholds: 3★ at/below par, 2★ within +33%, else 1★
     await p.evaluate(() => { __HC.save.stars = {}; });
-    const stars = await p.evaluate(() => [.19, .2, .38, .05].map((r, i) => check.starFor(i === 3 ? 3 : i + 1, r)));
+    const stars = await p.evaluate(() => [['p1', 1], ['p2', 2], ['p3', 3], ['p3', 4]].map(([m, n]) => check.starFor(n, m)));
     assert.deepEqual(stars, [1, 2, 3, 3]);
+    console.log('Par stars', stars, 'L1', await p.evaluate(() => check.level(1)));
     await p.evaluate(() => __HC.goHome(0));
 
     // Time-up path and immediate retry
@@ -166,6 +180,15 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     assert.equal(await p.evaluate(() => __HC.info.state), 'playing');
     assert.equal(await p.evaluate(() => __HC.info.currentLevel), 3);
     await p.evaluate(() => __HC.goHome());
+
+    // Daily Challenge: seeded run, streak persists, report shows daily line
+    const dailyRun = await p.evaluate(() => { const st = check.dailyTimeout(); return { st, ...check.dailyInfo() }; });
+    assert(dailyRun.mode === 'rush' && dailyRun.daily && dailyRun.seed > 0);
+    await p.waitForFunction(() => __HC.info.state === 'report', null, { timeout: 8000 });
+    const daily = await p.evaluate(() => ({ streak: __HC.save.dailyStreak, last: __HC.save.dailyLast, head: document.getElementById('heading').textContent, body: document.getElementById('contents').innerText }));
+    assert(daily.head === 'Daily Challenge' && daily.streak >= 1 && daily.body.includes('Daily streak'));
+    console.log('Daily', daily.head, 'streak', daily.streak, 'seed', dailyRun.seed);
+    await p.evaluate(() => __HC.goHome(0));
 
     // Score Rush: cab bonus, chain bonus, rounds, record persistence
     const av = await p.evaluate(() => check.taxi());
@@ -256,8 +279,8 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
       await c.evaluate(([x, y]) => { window.pad.axes = [x, y]; }, [x, y]); await waitFrames(c, 3);
       await c.evaluate(() => { window.pad.axes = [0, 0]; }); await waitFrames(c, 2);
     };
-    // Home: down -> Rival Arena, A -> setup
-    await push(13); await push(0);
+    // Home: down x2 -> Rival Arena, A -> setup
+    await push(13); await push(13); await push(0);
     assert.equal(await c.evaluate(() => __HC.info.state), 'rivalSetup');
     await slide(1); // 3 -> 4 rivals
     assert.equal(await c.evaluate(() => __HC.info.rivalCfg.count), 4);
@@ -279,6 +302,7 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     await push(9); assert.equal(await c.evaluate(() => __HC.info.state), 'playing');
     await push(9); await push(13); await push(13); await push(13); await push(0);
     assert.equal(await c.evaluate(() => __HC.info.state), 'settings');
+    await push(13); // View -> Graphics
     await slide(1); // Quality Auto -> Cinematic
     assert.equal(await c.evaluate(() => __HC.save.quality), 'Cinematic');
     await push(1); // back to pause
@@ -319,8 +343,13 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     assert.equal(await k.evaluate(() => __HC.info.state), 'settings');
     await k.keyboard.press('Escape');
     assert.equal(await k.evaluate(() => __HC.info.state), 'home');
+    // View toggle (V) flips 3D <-> 2.5D
+    await k.keyboard.press('KeyV'); await k.waitForTimeout(120);
+    assert.equal(await k.evaluate(() => __HC.info.view), '2.5d');
+    await k.keyboard.press('KeyV'); await k.waitForTimeout(120);
+    assert.equal(await k.evaluate(() => __HC.info.view), '3d');
     // Chapter card on entering world 11 through the UI
-    await k.evaluate(() => __HC.forceUnlock(51)); await k.waitForTimeout(250);
+    await k.evaluate(() => { __HC.save.lastPlay = null; __HC.forceUnlock(51); }); await k.waitForTimeout(250);
     await k.evaluate(() => __HC.goHome(0)); await k.waitForTimeout(250);
     await k.keyboard.press('Enter');
     await k.waitForFunction(() => __HC.info.state === 'chapter');
@@ -339,7 +368,8 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     assert.equal(await j.locator('#stages .stage').count(), 10);
     assert.equal(await j.locator('#worldTitle').textContent(), 'Pirate Cove');
     const mapInfo = await j.locator('#stageInfo').innerText();
-    assert(mapInfo.includes('1:40') && mapInfo.includes('6.72 m'));
+    assert(mapInfo.includes('6.72 m') && mapInfo.includes('★★★ under') && mapInfo.includes('1:13'));
+    console.log('Map info', mapInfo.replace(/\s+/g, ' '));
     await j.keyboard.press('Escape'); await j.waitForTimeout(250);
     assert.equal(await j.evaluate(() => __HC.info.state), 'home');
     await j.click('#storyBtn'); await j.waitForTimeout(350);
@@ -358,6 +388,11 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     const style = await j.evaluate(() => ({ value: document.querySelector('#holeStyle em').innerText, skin: __HC.save.skin }));
     assert.equal(style.value.trim(), 'Solar Gold');
     assert.equal(style.skin, 'solar');
+    // View switch in Settings: 3D -> 2.5D -> 3D
+    await j.evaluate(() => document.querySelector('#view').click()); await j.waitForTimeout(280);
+    assert.equal(await j.evaluate(() => __HC.save.view), '2.5d');
+    await j.evaluate(() => document.querySelector('#view').click()); await j.waitForTimeout(280);
+    assert.equal(await j.evaluate(() => __HC.save.view), '3d');
     await j.keyboard.press('Escape'); await j.waitForTimeout(200);
     // Rival setup UI count cycling with clicks
     await j.click('#rivalBtn'); await j.waitForTimeout(300);

@@ -4,13 +4,13 @@
    Every well competes for the same objects in real time.
    ============================================================ */
 const RIVAL_DEFS = [
-  { name: 'Blaze', color: '#ff5a5a' },
-  { name: 'Munch', color: '#ffb23f' },
-  { name: 'Fizz', color: '#ffe066' },
-  { name: 'Sprout', color: '#6bff8a' },
-  { name: 'Nibbles', color: '#4de3ff' },
-  { name: 'Riptide', color: '#6b8cff' },
-  { name: 'Nova', color: '#d06bff' }
+  { name: 'Blaze', color: '#ff5a5a', trait: 'Quick', desc: '+7% speed', speed: 1.07 },
+  { name: 'Munch', color: '#ffb23f', trait: 'Wide', desc: '+14% reach', reach: 1.14 },
+  { name: 'Fizz', color: '#ffe066', trait: 'Live wire', desc: 'pulses 28% more often', pulseCd: .72 },
+  { name: 'Sprout', color: '#6bff8a', trait: 'Vine', desc: '+9% growth', grow: 1.09 },
+  { name: 'Nibbles', color: '#4de3ff', trait: 'Cab hound', desc: '+120 pts per cab', taxiBonus: 120 },
+  { name: 'Riptide', color: '#6b8cff', trait: 'Tide', desc: '+4% speed, +12% reach', speed: 1.04, reach: 1.12 },
+  { name: 'Nova', color: '#d06bff', trait: 'Supernova', desc: 'huge pulses, 22% faster recharge', pulseCd: .78, pulsePower: 1.25 }
 ];
 const RIVAL_FORMATS = {
   race: { id: 'race', name: 'First to Goal', short: 'First to goal', desc: 'Race every rival to the target radius. First well to reach it wins — or the biggest well when time runs out.' },
@@ -78,7 +78,7 @@ function clearRivalWorld() {
   const tags = $('rivalTags'); if (tags) tags.replaceChildren();
   rivalTags = [];
   const st = $('standings'); if (st) { st.hidden = true; st.replaceChildren(); }
-  rivalHud = { rows: [], t: 0 };
+  rivalHud = { rows: [], t: 0, playerRank: 0 };
   rivalResolved = false;
 }
 
@@ -114,7 +114,7 @@ function setupRivalsForRound() {
     mesh.position.set(pos.x, Y_HOLE, pos.z); mesh.scale.setScalar(START_R);
     rivalGroup.add(mesh);
     const r = {
-      id: k, key: 'r' + k, name: def.name, color: def.color, x: pos.x, z: pos.z,
+      id: k, key: 'r' + k, name: def.name, color: def.color, def, x: pos.x, z: pos.z,
       r: START_R, rTarget: START_R, vx: 0, vz: 0, score: 0, eaten: 0, streak: 0, lastEatAt: -99,
       pulseCooldown: 0, magnet: 0, think: 0, target: null, ai: diff, wellMesh: mesh, wellMat: wm,
       finished: false, startX: pos.x, startZ: pos.z, phase: Math.random() * TAU
@@ -123,7 +123,7 @@ function setupRivalsForRound() {
     let tag = null;
     if (tagsEl) {
       tag = document.createElement('div'); tag.className = 'rivalTag';
-      tag.innerHTML = `<i style="--c:${def.color}"></i><span>${def.name}</span>`;
+      tag.innerHTML = `<i style="--c:${def.color}"></i><span>${def.name}</span><small>${def.trait}</small>`;
       tagsEl.append(tag); rivalTags.push(tag);
     }
   }
@@ -178,14 +178,26 @@ function updateRivalHud() {
   if (mode !== 'rival' || !rivalHud.rows.length) return;
   const list = rivalRanking(), f = rivalCfg.format;
   const leader = Math.max(1, rivalMetric(list[0]));
+  let playerRank = 0;
   list.forEach((e, i) => {
     const row = rivalHud.rows.find(r => r.key === e.key); if (!row) return;
+    if (e.isPlayer) playerRank = i + 1;
     row.row.style.order = i;
     row.rank.textContent = i + 1;
     row.metric.textContent = rivalMetricText(rivalMetric(e));
     const v = rivalMetric(e), ratio = f === 'race' ? clamp(v / levelInfo.goal, 0, 1) : clamp(v / leader, 0, 1);
     row.bar.style.width = (ratio * 100).toFixed(1) + '%';
   });
+  const prev = rivalHud.playerRank || 0;
+  if (state === 'playing' && playerRank) {
+    if (prev && playerRank !== prev) {
+      if (playerRank === 1) { callout('You took the lead!', 1100); sfx.rivalLead(true); vibrate(24); }
+      else if (prev === 1) { callout('Overtaken!', 1000); sfx.rivalLead(false); vibrate(16); }
+      const prow = rivalHud.rows.find(r => r.key === 'player');
+      if (prow) { prow.row.classList.remove('leadPulse'); void prow.row.offsetWidth; prow.row.classList.add('leadPulse'); }
+    }
+    rivalHud.playerRank = playerRank;
+  }
 }
 function updateRivalTags() {
   if (mode !== 'rival' || !rivalTags.length) return;
@@ -219,25 +231,29 @@ function rivalSwallow(r, o, idx) {
   if (elapsed - r.lastEatAt < 2.1) r.streak++; else r.streak = 1;
   r.lastEatAt = elapsed;
   const mult = 1 + Math.min(r.streak - 1, 10) * .1;
-  const taxi = o.type === 'taxi';
+  const taxi = o.type === 'taxi', def = r.def || {};
   const base = Math.round((o.kind === 'building' ? 28 : 8) + o.r * o.r * 72);
-  const pts = Math.round((base + (taxi ? 180 : 0)) * mult);
+  const pts = Math.round((base + (taxi ? 180 + (def.taxiBonus || 0) : 0)) * mult);
   r.score += pts; r.eaten++;
-  r.rTarget = Math.sqrt(r.rTarget * r.rTarget + GROW_K * o.r * o.r);
+  r.rTarget = Math.sqrt(r.rTarget * r.rTarget + GROW_K * o.r * o.r * (def.grow || 1));
   if (r.target === o) { r.target = null; r.think = 0; }
   const big = o.kind === 'building' && o.r >= 1.05;
+  const heavy = big || o.r >= .8 || taxi;
   const dur = Math.min(.9, .46 + o.r * .15) + (taxi ? .16 : 0);
   const tilt = (o.kind === 'building' ? .55 : .85) * (.6 + Math.random() * .6);
   o.fall = {
-    t: 0, dur, x0: o.x, z0: o.z, y0: o.group.position.y, rot: o.rot,
+    t: 0, dur, x0: o.x + (o.pullX || 0), z0: o.z + (o.pullZ || 0), y0: o.group.position.y, rot: o.rot,
     rx: (r.z - o.z) / r.r * tilt + (taxi ? 1.27 : 0), rz: (o.x - r.x) / r.r * tilt,
     spin: (Math.random() - .5) * 2.2, s: o.s, h: o.h, big, eater: r
   };
   falling.push(o);
-  if (!save.reduced && objects.length % 3 === 0 && typeof spawnFloater === 'function') {
-    spawnFloater(o.x, Math.min(o.h * .55, 2.0), o.z, '+' + pts, 'rival-fly', r.color);
+  if (!save.reduced && (heavy || r.eaten % 2 === 0) && typeof spawnFloater === 'function') {
+    spawnFloater(o.x, Math.min(o.h * .55, 2.0), o.z, '+' + pts, 'rival-fly' + (heavy ? ' big' : ''), r.color);
   }
-  if (big && typeof shockwave === 'function') shockwave(o.x, o.z, r.color, 1 + o.r, 1);
+  if (heavy && typeof shockwave === 'function') shockwave(o.x, o.z, r.color, .9 + o.r * 1.3, .9 + o.r * .3);
+  // rival swallow audio is distance-scaled so it never crowds your own bite sounds
+  const near = Math.hypot(r.x - hole.x, r.z - hole.z);
+  if (near < 16) sfx.rivalEat(heavy);
   if (rivalCfg.format === 'race' && r.rTarget >= levelInfo.goal - .0005) {
     r.finished = true;
     finishRivalRound(r);
@@ -268,7 +284,7 @@ function updateRivals(dt) {
       const a = Math.atan2(tz, tx) + Math.sin(elapsed * 1.35 + r.id * 2.1) * r.ai.noise * .22;
       tx = Math.cos(a); tz = Math.sin(a);
     }
-    const sp = (5.3 + r.r * .98) * r.ai.speed;
+    const sp = (5.3 + r.r * 1.4) * r.ai.speed * (r.def.speed || 1);
     const k = 1 - Math.exp(-dt * r.ai.accel);
     r.vx += (tx * sp - r.vx) * k; r.vz += (tz * sp - r.vz) * k;
     r.x += r.vx * dt; r.z += r.vz * dt;
@@ -285,12 +301,12 @@ function updateRivals(dt) {
     if (r.z < -b) { r.z = -b; r.vz = 0; } else if (r.z > b) { r.z = b; r.vz = 0; }
     // swallow anything that fits
     const eatLimit = r.r * .96;
-    const reach = r.r * (.98 + (r.magnet > 0 ? 1.7 * Math.sin(r.magnet * Math.PI) : 0));
+    const reach = r.r * (.98 + (r.magnet > 0 ? 1.67 * (1 - r.magnet) : 0)) * (r.def.reach || 1);
     for (let i = objects.length - 1; i >= 0; i--) {
       const o = objects[i];
       if (o.r > eatLimit) continue;
       const dx = o.x - r.x, dz = o.z - r.z, dist = Math.sqrt(dx * dx + dz * dz);
-      if (dist < reach - o.r * .1) {
+      if (dist < reach + o.r * .32) {
         rivalSwallow(r, o, i);
         if (state !== 'playing') return;
       }
@@ -302,8 +318,8 @@ function updateRivals(dt) {
         if (o.r <= r.rTarget * .96 && Math.hypot(o.x - r.x, o.z - r.z) < r.r * 3.2 + 1.4) { count++; if (count >= 3) break; }
       }
       if (count >= 3) {
-        r.magnet = 1; r.pulseCooldown = r.ai.pulseCd + Math.random() * 2.4;
-        if (typeof shockwave === 'function') shockwave(r.x, r.z, r.color, r.r * 2.9, .8);
+        r.magnet = 1; r.pulseCooldown = r.ai.pulseCd * (r.def.pulseCd || 1) + Math.random() * 2.4;
+        if (typeof shockwave === 'function') shockwave(r.x, r.z, r.color, r.r * 2.9 * (r.def.pulsePower || 1), .8);
         if (Math.hypot(r.x - hole.x, r.z - hole.z) < r.r * 3 + 3) sfx.horn(.028, 1);
       }
     }
@@ -330,10 +346,18 @@ function finishRivalRound(trigger) {
   const place = list.findIndex(e => e.isPlayer) + 1;
   const win = place === 1;
   save.rivalsPlayed = (save.rivalsPlayed || 0) + 1;
-  if (win) save.rivalsWon = (save.rivalsWon || 0) + 1;
+  if (win) {
+    save.rivalsWon = (save.rivalsWon || 0) + 1;
+    save.rivalWinStreak = (save.rivalWinStreak || 0) + 1;
+    save.rivalWins = save.rivalWins || {};
+    save.rivalWins[rivalCfg.difficulty] = (save.rivalWins[rivalCfg.difficulty] || 0) + 1;
+  } else save.rivalWinStreak = 0;
+  if (!win && list[0] && !list[0].isPlayer) save.rivalNemesis = list[0].name;
   save.rivalBest = !save.rivalBest ? place : Math.min(save.rivalBest, place);
-  const placeBonus = [320, 190, 120, 75, 50, 35, 25, 20][place - 1] || 20;
-  const bonusXp = Math.round(score / 24) + Math.round(totalEaten * 2.2) + Math.round(Math.max(0, hole.rTarget - START_R) * 22) + placeBonus;
+  const diffMul = { rookie: .8, pro: 1, legend: 1.3 }[rivalCfg.difficulty] || 1;
+  const placeBonus = Math.round(([320, 190, 120, 75, 50, 35, 25, 20][place - 1] || 20) * diffMul);
+  let bonusXp = Math.round((score / 24 + totalEaten * 2.2 + Math.max(0, hole.rTarget - START_R) * 22) * diffMul) + placeBonus;
+  if (win && save.rivalWinStreak === 1) bonusXp += 40;
   addXP(bonusXp);
   persist();
   if (win) sfx.win(); else sfx.lose();
@@ -347,10 +371,10 @@ function finishRivalRound(trigger) {
   const body = `<p>${fmt.name} · ${rivalCfg.count + 1} wells · ${curTheme.name}</p>
     ${f === 'race' ? `<p>Target radius <b>${levelInfo.goal.toFixed(2)} m</b>${trigger === 'timer' ? ' · timer expired' : ''}</p>` : ''}
     <div class="rivalResult">${rows}</div>
-    <p class="xpEarned">+${number(runXp)} XP this match · ${win ? 'First place bonus included' : 'Place #' + place}</p>
+    <p class="xpEarned">+${number(runXp)} XP this match · ${win ? 'First place bonus included' : 'Place #' + place}${save.rivalWinStreak > 1 ? ' · ' + save.rivalWinStreak + '-win streak' : ''}</p>
     <p>${win ? 'The crowd screams your name. Mostly in terror, but also respect.' : 'Tune your strategy and take the rematch.'}</p>`;
   closeRun(() => panel('report', title, body,
     [choice('rivalRetry', 'retry', 'Rematch', () => startRival()),
      choice('rivalSetupBtn', 'rivals', 'Change arena', () => rivalSetup()),
-     choice('rivalHomeBtn', 'home', 'Main menu', () => goHome(1))], () => goHome(1)));
+     choice('rivalHomeBtn', 'home', 'Main menu', () => goHome(2))], () => goHome(2)));
 }

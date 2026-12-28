@@ -99,7 +99,7 @@ function burst(o){
   const heavy=big||o.r>=.8||o.type==='taxi';
   const n=save.reduced?0:heavy?Math.round(15+Math.min(20,o.r*8)):Math.round(5+o.r*5);
   for(let k=0;k<n;k++){
-    if(debris.length>=220)debris.shift();
+    if(debris.length>=200)debris.shift();
     debris.push({angle:Math.random()*TAU,r:(.68+Math.random()*.48)*hole.r,t:0,dur:.34+Math.random()*.54,
       height:(.35+Math.random())*(heavy?1.5:.8),s:(.02+Math.random()*.045)*(heavy?1.5+.4*Math.min(1,o.r):1),
       color:pick(['#ffd04b','#ffd5a1','#deb8ff','#903cff','#ffffff'],Math.random)});

@@ -1,19 +1,24 @@
 const SAVE_KEY='holecity_save_v2';
 function loadSave(){
-  const s={unlocked:1,stars:{},best:{},rushBest:0,muted:false,music:true,targets:true,rumble:true,quality:'Auto',reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,
-    xp:0,skin:'ion',storySeen:{},rivalsPlayed:0,rivalsWon:0,rivalBest:0,rivalCount:3,rivalFormat:'race',rivalDifficulty:'pro'};
+  const s={unlocked:1,stars:{},best:{},bestLeft:{},bestRadius:{},fails:{},rushBest:0,rushDepth:0,muted:false,music:true,volume:1,targets:true,rumble:true,quality:'Auto',reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,
+    xp:0,skin:'ion',storySeen:{},rivalsPlayed:0,rivalsWon:0,rivalBest:0,rivalCount:3,rivalFormat:'race',rivalDifficulty:'pro',
+    rivalWinStreak:0,rivalWins:{},rivalNemesis:'',lastPlay:null,view:'2.5d',dailyBest:0,dailyDate:'',dailyStreak:0,dailyLast:''};
   try{
     const d=JSON.parse(localStorage.getItem(SAVE_KEY));
     if(!d||typeof d!=='object')return s;
     for(let n=1;n<=LEVEL_COUNT;n++){
       if(d.stars?.[n])s.stars[n]=clamp(d.stars[n]|0,0,3);
       if(d.best?.[n])s.best[n]=Math.max(0,d.best[n]|0);
+      if(d.bestLeft?.[n])s.bestLeft[n]=Math.max(0,Number(d.bestLeft[n])||0);
+      if(d.bestRadius?.[n])s.bestRadius[n]=Math.max(0,Number(d.bestRadius[n])||0);
+      if(d.fails?.[n])s.fails[n]=clamp(d.fails[n]|0,0,99);
     }
     s.unlocked=clamp(d.unlocked|0,1,LEVEL_COUNT);
     // Champions of the original 50-level campaign continue straight into world 11.
     if((d.stars?.[50]||0)>0&&s.unlocked===50)s.unlocked=51;
     for(const key of ['muted','music','targets','rumble','reduced'])if(typeof d[key]==='boolean')s[key]=d[key];
     s.rushBest=Math.max(0,Number(d.rushBest)||0);
+    s.rushDepth=Math.max(0,Number(d.rushDepth)||0);
     if(['Auto','Cinematic','Performance'].includes(d.quality))s.quality=d.quality;
     if(typeof d.xp==='number'&&isFinite(d.xp))s.xp=Math.max(0,Math.floor(d.xp));
     else s.xp=Object.values(s.stars).reduce((a,b)=>a+b,0)*45;
@@ -25,6 +30,16 @@ function loadSave(){
     s.rivalCount=clamp((d.rivalCount|0)||3,1,7);
     s.rivalFormat=RIVAL_FORMATS[d.rivalFormat]?d.rivalFormat:'race';
     s.rivalDifficulty=RIVAL_DIFFS[d.rivalDifficulty]?d.rivalDifficulty:'pro';
+    if(typeof d.volume==='number'&&isFinite(d.volume))s.volume=clamp(d.volume,0,1);
+    if(d.view==='2.5d'||d.view==='3d')s.view=d.view;
+    if(d.lastPlay&&typeof d.lastPlay==='object'&&['campaign','rush','rival'].includes(d.lastPlay.mode))s.lastPlay={mode:d.lastPlay.mode,level:clamp(d.lastPlay.level|0,1,LEVEL_COUNT)};
+    s.rivalWinStreak=Math.max(0,Number(d.rivalWinStreak)||0);
+    if(d.rivalWins&&typeof d.rivalWins==='object')for(const k of ['rookie','pro','legend'])if(d.rivalWins[k])s.rivalWins[k]=Math.max(0,d.rivalWins[k]|0);
+    if(typeof d.rivalNemesis==='string')s.rivalNemesis=d.rivalNemesis.slice(0,20);
+    s.dailyBest=Math.max(0,Number(d.dailyBest)||0);
+    s.dailyDate=typeof d.dailyDate==='string'?d.dailyDate:'';
+    s.dailyStreak=Math.max(0,Number(d.dailyStreak)||0);
+    s.dailyLast=typeof d.dailyLast==='string'?d.dailyLast:'';
   }catch(e){}
   return s;
 }
@@ -41,7 +56,7 @@ const padded2=n=>String(n).padStart(2,'0');
 const number=n=>Math.round(n).toLocaleString('en-US');
 const icon=(name,cls='')=>`<svg class="ico ${cls}" aria-hidden="true"><use href="#ico-${name}"/></svg>`;
 const starCount=()=>`${icon('star')} ${totalStars()} <small>/ ${TOTAL_STARS}</small>`;
-const starRow=n=>`<div class="stars" aria-label="${n} of 3 stars">${[0,1,2].map(i=>icon('star',i<n?'on':'')).join('')}</div>`;
+const starRow=(n,stagger=false)=>`<div class="stars${stagger?' stagger':''}" aria-label="${n} of 3 stars">${[0,1,2].map(i=>stagger&&i<n?`<span class="starSlot" style="animation-delay:${(i*.16).toFixed(2)}s">${icon('star','on')}</span>`:icon('star',i<n?'on':'')).join('')}</div>`;
 const stat=(label,value)=>`<div class="stat">${label}<strong>${value}</strong></div>`;
 const choice=(id,symbol,label,run,value='')=>({id,symbol,label,run,value});
 let options=[],index=0,device=isTouch?'touch':'keyboard',padStyle='standard';
@@ -65,6 +80,7 @@ function transition(){
 }
 function setScreen(next){
   state=next;
+  if(next!=='playing')clockHold=false;
   resetInput();
   $('panel').dataset.screen=state;
   $('panel').hidden=!menuStates.includes(state)||state==='home'||state==='levels';
@@ -88,6 +104,8 @@ function updatePrompts(){
   if(state!=='home')txt+=prompt([back],'Back');
   if(state==='levels')txt=prompt(pad?['D-pad']:['←','↑','↓','→'],'Browse')+prompt([ok],'Select')+prompt([back],'Back');
   if(['settings','rivalSetup'].includes(state))txt=prompt(pad?['D-pad']:['↑','↓'],'Navigate')+prompt(pad?['◀','▶']:['←','→'],'Change')+prompt([back],'Back');
+  if(state==='paused')txt+=prompt(['R'],'Restart');
+  if(['lost','report','won'].includes(state))txt=prompt([ok],'Select')+prompt([pad?'Y':'R'],'Restart');
   $('prompts').innerHTML=device==='touch'?'':txt;
   if(pad)$('prompts').style.display='flex';else $('prompts').style.display='';
 }
@@ -127,6 +145,7 @@ function panel(id,title,body,items,back,selected=0){
   const button=$('panel').querySelector('.back');
   button.hidden=!back;button.onclick=back;button.innerHTML=icon('arrow');
   document.querySelector('.panelShell').scrollTop=0;
+  const cont=$('contents');if(cont)cont.scrollTop=0;
   drawList(items,selected);
   if(selected>0)$('actions').children[selected]?.scrollIntoView({block:'nearest'});
 }
@@ -134,17 +153,21 @@ function homeContext(){
   const p=profileFromXp(save.xp||0), rank=rankForLevel(p.level);
   const next=LEVELS[clamp(save.unlocked,1,LEVEL_COUNT)-1];
   const plan=arenaPlan(rivalCfg.count,rivalCfg.format);
+  const lp=save.lastPlay;
+  const daily=todayIsPlayed()?'done today':'not played today';
   const context=[
-    [`${rank.name} · Lv ${p.level}`,`Level ${padded(next.num)} / ${LEVEL_COUNT} · ${next.name}`,'pin'],
+    [`${rank.name} · Lv ${p.level}`,lp&&lp.mode==='campaign'?`Continue Level ${padded(lp.level)} · ${LEVELS[lp.level-1].name}`:`Level ${padded(next.num)} / ${LEVEL_COUNT} · ${next.name}`,'pin'],
+    ['Daily Challenge',`${save.dailyStreak||0}-day streak · ${daily}`,'time'],
     [`Arena · ${rivalCfg.count} rival${rivalCfg.count>1?'s':''}`,`${RIVAL_FORMATS[rivalCfg.format].short} · ${plan.N}×${plan.N} city · ${RIVAL_DIFFS[rivalCfg.difficulty].name}`,'rivals'],
-    ['Score Rush',number(save.rushBest)+' pts best','bolt'],
-    ['Campaign',clearedLevels()+' / '+LEVEL_COUNT+' cleared','levels'],
+    ['Score Rush',number(save.rushBest)+' pts · district '+(save.rushDepth||1),'bolt'],
+    ['Campaign',clearedLevels()+' / '+LEVEL_COUNT+' cleared · '+totalStars()+'★','levels'],
     ['Story Journal',totalStoriesUnlocked()+' / '+TOTAL_STORY_CHAPTERS+' chapters','book'],
     ['Controls','How to play','pad'],
-    ['Graphics',save.quality,'gear']
+    ['View & graphics',(save.view==='2.5d'?'2.5D':'3D')+' · '+save.quality,'gear']
   ][index]||['Hole City','Choose your next move','pin'];
   $('homeStatus').innerHTML=`<div><span>${context[0]}</span><strong>${context[1]}</strong></div>${icon(context[2])}`;
 }
+function todayIsPlayed(){return save.dailyLast===dateKey();}
 function updateSoundUI(){
   $('homeSound').innerHTML=icon(save.muted?'muted':'sound');
   $('homeSound').setAttribute('aria-label',save.muted?'Enable sound':'Mute sound');
@@ -173,8 +196,17 @@ function goHome(selected=0){
   setScreen('home');
   $('stars').innerHTML=starCount();updateSoundUI();updateFullscreen();
   const doneAll=!!save.stars[LEVEL_COUNT];
+  const lp=save.lastPlay;
+  let playLabel=doneAll?'Play again':save.unlocked>1?'Continue':'Play campaign';
+  let playRun=()=>playLevel(save.unlocked);
+  if(lp){
+    if(lp.mode==='campaign'&&!doneAll){playLabel=`Continue · Lv ${lp.level}`;playRun=()=>playLevel(lp.level);}
+    else if(lp.mode==='rush'){playLabel='Continue · Score Rush';playRun=startRush;}
+    else if(lp.mode==='rival'){playLabel='Continue · Rival Arena';playRun=()=>rivalSetup();}
+  }
   drawList([
-    choice('playBtn','play',doneAll?'Play again':save.unlocked>1?'Continue':'Play campaign',()=>playLevel(save.unlocked)),
+    choice('playBtn','play',playLabel,playRun),
+    choice('dailyBtn','time',(todayIsPlayed()?'Daily Challenge · done':'Daily Challenge')+(save.dailyStreak>1?' · '+save.dailyStreak+'d':''),startDaily),
     choice('rivalBtn','rivals','Rival Arena',()=>rivalSetup()),
     choice('rushBtn','bolt','Score Rush',rushIntro),
     choice('levelsBtn','levels','Level select',openLevels),
@@ -207,28 +239,29 @@ function openChapterIntro(w,n){
 }
 function rushIntro(){
   sfx.click();
+  const first=!(save.rushBest>0);
   panel('rushIntro','Score Rush',
-    `<p>Start with <b>60 seconds</b>. Swallow ${RUSH_QUOTA} objects to jump to the next district and raise your score multiplier.</p>
-    <p>Each yellow cab adds <b>2 seconds</b>. Every eighth bite in a chain adds <b>1 second</b>. Earn up to <b>30 extra seconds</b> per run.</p><p>Your score carries over as your well resets. Every bite feeds your XP bar.</p>
-    <div class="statline">${stat('Personal best',number(save.rushBest))}</div>`,
-    [choice('rushStart','bolt','Start run',startRush),choice('rushBack','home','Main menu',()=>goHome(2))],()=>goHome(2));
+    `<p>Start with <b>60 seconds</b>. Swallow ${RUSH_QUOTA} objects to jump to the next district and raise your multiplier. Cabs add <b>+2s</b>; every eighth chained bite adds <b>+1s</b> (up to ${BONUS_LIMIT}s). Each district clear adds <b>+2s</b>.</p>`+
+    (first?'<p>Your score carries over as your well resets, and every bite feeds XP.</p>':'')+
+    `<div class="statline">${stat('Personal best',number(save.rushBest))}${stat('Deepest district',save.rushDepth||1)}</div>`,
+    [choice('rushStart','bolt','Start run',startRush),choice('rushBack','home','Main menu',()=>goHome(3))],()=>goHome(3));
 }
 function guide(from){
-  const back=from==='home'?()=>goHome(5):()=>showPause(2);
+  const back=from==='home'?()=>goHome(6):()=>showPause(2);
   sfx.click();
   panel('guide','How to play',`<div class="guide">
-   <p><b>Move</b> with WASD, arrow keys, the left stick or by dragging. Swallow smaller objects to grow. Rotating hot markers and bright radar dots show what fits. The camera is now a living 3D lens — lean into a <b>Gravity pulse</b> to pull in a feast.</p>
-   <p><b>Gravity pulse</b> draws nearby targets in. Press Space, the bottom face button or the bolt. It recharges in 7 seconds.</p>
-   <p><b>Campaign</b> spans <b>${LEVEL_COUNT} levels across ${WORLD_COUNT} worlds</b>. Finish with 20% of the time left for two stars or 38% for three. Every new world opens with a story chapter; collect Echoes in the Story Journal.</p>
-   <p><b>Rival Arena</b> puts you against 1–7 AI wells. Choose <b>First to Goal</b>, <b>Most Eaten</b> or <b>Top Score</b> and a rival skill. More rivals grow the city from 3×3 to 6×6 blocks and add time. Everyone competes for the same objects.</p>
-   <p><b>XP &amp; levels</b> come from everything you swallow, chains, clear bonuses and arena finishes. Level up to earn new ranks and well styles. Citizens run, scream and occasionally tumble in — catch them for bonus XP.</p>
-   <p><b>Score Rush</b> rewards yellow cabs and fast chains with extra time. Keep bites under 2.1 seconds apart to build up to double points.</p>
-   <p><b>Pause</b> with Esc, P or the controller menu button.</p></div>`,
+   <p><b>Move</b> with WASD, arrow keys, the left stick or by dragging. Swallow smaller objects to grow. Dashed rings mark locked targets; bright rotating rings (and a flash) mean it fits now. The radar shows every edible dot.</p>
+   <p><b>Gravity pulse</b> (Space, controller button or the bolt) pulls in a wave of targets — it recharges in 7 seconds and pings when ready.</p>
+   <p><b>Campaign</b> spans <b>${LEVEL_COUNT} levels across ${WORLD_COUNT} worlds</b>. Beat the <b>3★ pace</b> (shown in the HUD and level select) for three stars; take up to 33% longer for two. Every world opens with a story chapter in the Story Journal.</p>
+   <p><b>Views</b> — the classic <b>2.5D</b> angle is default. Press <b>V</b> (or Settings → View) for <b>3D Orbit</b>: drag with the mouse, hold <b>Q / E</b>, use the right stick or bumpers to turn the camera, and drag up/down to tilt. Steering stays on WASD/arrows; touch drags still steer.</p>
+   <p><b>Rival Arena</b> pits you against 1–7 AI wells with their own traits. Choose <b>First to Goal</b>, <b>Most Eaten</b> or <b>Top Score</b> and a skill tier; higher tiers pay more XP.</p>
+   <p><b>XP &amp; levels</b> come from swallowing, chains (5, 8, 11, 16, 21+), clear bonuses and arena finishes. Unlock well styles by level, by stars (30/75/150/300★) and by 3-starring worlds. Catch tumbling citizens for bonus XP.</p>
+   <p><b>Score Rush</b> and the daily <b>Daily Challenge</b> reward cabs and fast chains with extra seconds. <b>Restart</b> instantly with R; <b>Pause</b> with Esc, P or the controller menu button.</p></div>`,
    [choice('howGotIt','arrow','Back',back)],back);
 }
 function settings(from,selected=0){
   settingsFrom=from;
-  const back=from==='home'?()=>goHome(6):()=>showPause(3);
+  const back=from==='home'?()=>goHome(7):()=>showPause(3);
   const setting=(id,label,values,key,value)=>({
     id,label,value,run:dir=>{
       const n=(values.indexOf(save[key])+dir+values.length)%values.length;
@@ -239,13 +272,21 @@ function settings(from,selected=0){
       settings(from,index);
     }
   });
-  const skins=unlockedSkins(profileFromXp(save.xp||0).level);
+  const skins=playerSkins();
   const curSkin=skinById(save.skin);
   const on=v=>v?'On':'Off';
+  const vols=[1,.7,.4];
   const items=[
+    {id:'view',label:'View',value:viewMode==='3d'?'3D':'2.5D',run:dir=>{
+      setViewMode(viewMode==='3d'?'2.5d':'3d');sfx.click();settings(from,index);
+    }},
     setting('quality','Graphics',['Auto','Cinematic','Performance'],'quality',save.quality),
     setting('audio','Sound',[true,false],'muted',on(!save.muted)),
     setting('music','Music',[true,false],'music',on(save.music)),
+    {id:'volume',label:'Volume',value:Math.round((save.volume==null?1:save.volume)*100)+'%',run:dir=>{
+      const at=Math.max(0,vols.findIndex(v=>Math.abs(v-(save.volume==null?1:save.volume))<.06));
+      setVolume(vols[(at+dir+vols.length)%vols.length]);sfx.click();settings(from,index);
+    }},
     {id:'holeStyle',label:'Hole style',value:curSkin.name,run:dir=>{
       const at=Math.max(0,skins.findIndex(s=>s.id===save.skin));
       const next=skins[(at+dir+skins.length)%skins.length];
@@ -283,7 +324,7 @@ function openLevels(){
   clearTimeout(resultTimer);
   const next=sceneMode==='game'&&mode==='campaign'?currentLevel:clamp(save.unlocked,1,LEVEL_COUNT);
   sceneMode='menu';clearLevel();botOn=false;setScreen('levels');
-  backAction=()=>goHome(3);
+  backAction=()=>goHome(4);
   const back=$('map').querySelector('.back');back.innerHTML=icon('arrow');back.onclick=backAction;
   $('mapStars').innerHTML=starCount();
   world=LEVELS[next-1].world;
@@ -294,9 +335,10 @@ function openLevels(){
     const wl=WORLD_LEVELS[i];
     const btn=document.createElement('button');
     btn.className='world';
-    const total=wl.filter(l=>(save.stars[l.num]||0)>0).length;
+    const wlStars=wl.reduce((a,l)=>a+(save.stars[l.num]||0),0),maxStars=wl.length*3;
+    const full=wl.every(l=>(save.stars[l.num]||0)>=3);
     const locked=save.unlocked<wl[0].num;
-    btn.innerHTML=`<small>${padded2(i+1)}</small><b>${th.name}</b>`+(locked?icon('lock'):`<span class="count">${total}/${wl.length}</span>`);
+    btn.innerHTML=`<small>${padded2(i+1)}</small><b>${th.name}</b>`+(locked?icon('lock'):`<span class="count${full?' full':''}">${full?'? ':''}${wlStars}/${maxStars}</span>`);
     btn.onclick=()=>{sfx.click();selectWorld(i,'stages')};
     btn.onfocus=()=>{if(i!==world)selectWorld(i,'worlds')};
     $('districts').append(btn);
@@ -343,9 +385,12 @@ function focusMap(){
   Array.from($('stages').children).forEach((el,i)=>el.classList.toggle('active',i===stage&&mapZone==='stages'));
   const wl=WORLD_LEVELS[world],cfg=wl[stage];
   const locked=cfg.num>save.unlocked;
+  const wlStars=wl.reduce((a,l)=>a+(save.stars[l.num]||0),0),maxStars=wl.length*3;
+  const parLine=cfg.par?`<span>${icon('star')}★★★ under ${fmtTime(cfg.par)}</span>`:'';
+  const pace=save.bestLeft?.[cfg.num]?`<span>Best pace ${fmtTime(save.bestLeft[cfg.num])} left</span>`:'';
   $('stageInfo').innerHTML=`<b>${cfg.name}</b>`+(locked?`<span>Clear level ${padded(cfg.num-1)} to unlock</span>`:
-    `<span>${icon('time')}${fmtTime(cfg.time)}</span><span>Goal ${cfg.goal.toFixed(2)} m</span><span>Best ${number(save.best[cfg.num]||0)}</span>`)+
-    `<span class="worldProgress">World ${padded2(world+1)} · ${wl.filter(l=>(save.stars[l.num]||0)>0).length}/${wl.length} cleared</span>`;
+    `<span>${icon('time')}${fmtTime(cfg.time)}</span><span>Goal ${cfg.goal.toFixed(2)} m</span>${parLine}<span>Best ${number(save.best[cfg.num]||0)}</span>${pace}`)+
+    `<span class="worldProgress">World ${padded2(world+1)} · ★ ${wlStars}/${maxStars} · ${wl.filter(l=>(save.stars[l.num]||0)>0).length}/${wl.length} cleared</span>`;
 }
 function acceptStage(){
   if(mapZone==='worlds'){mapZone='stages';focusMap();return}
@@ -363,12 +408,12 @@ function openJournal(selected=0){
     const locked=save.unlocked<wl[0].num;
     items.push(choice('storyWorld'+w,'book',`${padded2(w+1)} ${th.name}`,()=>openStory(w),locked?'Locked':`${un} / 3`));
   });
-  items.push(choice('journalBack','arrow','Back',()=>goHome(4)));
+  items.push(choice('journalBack','arrow','Back',()=>goHome(5)));
   const reached=LEVELS[clamp(save.unlocked,1,LEVEL_COUNT)-1].world+1;
   panel('journal','Story Journal',
     `<p>The Hum runs beneath every world. Visit each chapter you have unlocked on the road to the Heart of the Hum.</p>
      <div class="statline">${stat('Chapters',totalStoriesUnlocked()+' / '+TOTAL_STORY_CHAPTERS)}${stat('Worlds reached',reached+' / '+WORLD_COUNT)}${stat('Level',profileFromXp(save.xp||0).level)}</div>`,
-    items,()=>goHome(4),clamp(selected,0,items.length-1));
+    items,()=>goHome(5),clamp(selected,0,items.length-1));
   if(selected>0)journalWorld=clamp(selected,0,THEMES.length-1);
 }
 function openStory(w,selected=0){
@@ -382,7 +427,7 @@ function openStory(w,selected=0){
     body+=`<div class="storyChapter${ok?'':' locked'}"><span class="chapterKicker">Chapter ${i+1}</span><h4>${ok?ch.title:(i===0?'Not yet discovered':'Sealed chapter')}</h4><p>${ok?ch.text:lockText}</p></div>`;
   });
   sfx.story();
-  panel('story',th.name,body,[choice('storyBack','arrow','Story Journal',()=>openJournal(w)),choice('storyHome','home','Main menu',()=>goHome(4))],()=>openJournal(w),selected);
+  panel('story',th.name,body,[choice('storyBack','arrow','Story Journal',()=>openJournal(w)),choice('storyHome','home','Main menu',()=>goHome(5))],()=>openJournal(w),selected);
 }
 /* ---------------- Rival Arena setup ---------------- */
 function rivalSetup(selected=0,silent=false){
@@ -390,22 +435,28 @@ function rivalSetup(selected=0,silent=false){
   if(sceneMode==='game'){sceneMode='menu';botOn=false;clearLevel()}
   if(!silent){sfx.click();selected=0}
   const fmt=RIVAL_FORMATS[rivalCfg.format],dif=RIVAL_DIFFS[rivalCfg.difficulty],plan=arenaPlan(rivalCfg.count,rivalCfg.format);
+  const won=save.rivalsWon||0,played=save.rivalsPlayed||0,best=save.rivalBest||0;
+  const medals=RIVAL_DIFF_ORDER.map(k=>{const w=(save.rivalWins&&save.rivalWins[k])||0;return `<span class="medal${w?' on':''}">${RIVAL_DIFFS[k].name} ${w?'★'+w:'–'}</span>`;}).join('');
+  const traits=RIVAL_DEFS.map(d=>`<span class="traitChip"><i style="--c:${d.color}"></i>${d.name} · ${d.trait}</span>`).join('');
   const body=`<p>${fmt.desc}</p>
    <div class="arenaGrid">
      <div><small>Players</small><strong>${plan.players}</strong><span>${rivalCfg.count} rival${rivalCfg.count>1?'s':''} + you</span></div>
      <div><small>City blocks</small><strong>${plan.N}×${plan.N}</strong><span>${plan.blocks} blocks · grows with rivals</span></div>
      <div><small>Timer</small><strong>${fmtTime(plan.time)}</strong><span>${rivalCfg.format==='race'?'First to '+plan.goal.toFixed(1)+' m wins':'Most before time runs out'}</span></div>
-     <div><small>Rival skill</small><strong>${dif.name}</strong><span>${rivalCfg.difficulty==='rookie'?'Forgiving pace':rivalCfg.difficulty==='pro'?'Fair fight':'Ruthless wells'}</span></div>
+     <div><small>Rival skill</small><strong>${dif.name}</strong><span>${rivalCfg.difficulty==='rookie'?'Forgiving pace · ×0.8 XP':rivalCfg.difficulty==='pro'?'Fair fight · ×1 XP':'Ruthless wells · ×1.3 XP'}</span></div>
    </div>
-   <p class="muted small">Every well shares the same objects and the same timer. More rivals enlarge the arena from 3×3 up to 6×6 blocks. Use ← → to change an option or click to cycle.</p>`;
+   <p class="arenaRecord">Arena record · <b>${won}W / ${played}</b> · Best #${best||'–'} · Win streak ${save.rivalWinStreak||0}${save.rivalNemesis?' · Nemesis '+save.rivalNemesis:''}</p>
+   <div class="medals">${medals}</div>
+   <div class="traitChips">${traits}</div>
+   <p class="muted small">Every rival has a trait. More rivals enlarge the arena from 3×3 up to 6×6 blocks. Use ← → to change an option or click to cycle.</p>`;
   const items=[
     {id:'rivalCount',symbol:'rivals',label:'Rivals',value:`${rivalCfg.count} (${plan.players} players)`,run:dir=>{rivalCfg.count=clamp(rivalCfg.count+dir,1,7);afterRivalSetting(0)}},
     {id:'rivalFormat',symbol:'bolt',label:'Format',value:fmt.name,run:dir=>{const at=RIVAL_FORMAT_ORDER.indexOf(rivalCfg.format);rivalCfg.format=RIVAL_FORMAT_ORDER[(at+dir+RIVAL_FORMAT_ORDER.length)%RIVAL_FORMAT_ORDER.length];afterRivalSetting(1)}},
     {id:'rivalDiff',symbol:'gear',label:'Rival skill',value:dif.name,run:dir=>{const at=RIVAL_DIFF_ORDER.indexOf(rivalCfg.difficulty);rivalCfg.difficulty=RIVAL_DIFF_ORDER[(at+dir+RIVAL_DIFF_ORDER.length)%RIVAL_DIFF_ORDER.length];afterRivalSetting(2)}},
     choice('rivalStart','play','Start match',()=>startRival()),
-    choice('rivalBack','home','Main menu',()=>goHome(1))
+    choice('rivalBack','home','Main menu',()=>goHome(2))
   ];
-  panel('rivalSetup','Rival Arena',body,items,()=>goHome(1),selected);
+  panel('rivalSetup','Rival Arena',body,items,()=>goHome(2),selected);
 }
 function afterRivalSetting(row){
   saveRivalPrefs();persist();sfx.uiTick();rivalSetup(row,true);
