@@ -1,0 +1,24 @@
+﻿<svg viewBox="0 0 514 276" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hole City" class="wordmark">
+ <defs>
+  <path id="title-hole" fill-rule="evenodd" d="M15 6H56V48H87V6H128V116H87V75H56V116H15Z
+   M199 2C243 2 263 22 263 60C263 99 242 120 199 120C157 120 135 99 135 60C135 22 157 2 199 2Z M199 33C183 33 176 43 176 60C176 79 184 88 199 88C215 88 222 79 222 60C222 43 215 33 199 33Z
+   M272 6H314V85H361V116H272Z M369 6H462V34H409V47H455V73H409V88H462V116H369Z"/>
+  <path id="title-city" d="M156 166H114Q112 151 95 151Q74 151 74 180Q74 208 95 208Q111 208 114 192H156Q153 239 94 239Q31 239 31 180Q31 121 95 121Q152 121 156 166Z
+   M164 125H207V235H164Z M215 125H325V156H292V235H249V156H215Z M324 125H369L391 165L412 125H457L411 198V235H368V198Z"/>
+  <g id="title-letters"><use href="#title-hole"/><use href="#title-city"/></g>
+ </defs>
+ <g transform="translate(45 30) skewY(-3.5) skewX(-11)">
+  <use href="#title-letters" transform="translate(-4 11)" stroke="#130a29" stroke-width="14" stroke-linejoin="round" fill="#150d2e"/>
+  <use href="#title-letters" transform="translate(-3 7)" stroke="#48227f" stroke-width="10" fill="#6931bc"/>
+  <use href="#title-letters" stroke="#150c2d" stroke-width="13" fill="#150c2d" stroke-linejoin="round"/>
+  <use href="#title-hole" fill="#a394d3" transform="translate(0 4)"/>
+  <use href="#title-city" fill="#ff721c" transform="translate(0 5)"/>
+  <use href="#title-hole" fill="#fffdf7"/>
+  <use href="#title-city" fill="#ffca2b"/>
+  <path d="M163 75C109 96 101 78 159 56C128 73 137 80 174 68Q243 46 260 35Q269 29 245 32Q303 18 273 43Q232 72 147 91Z" fill="#39116c"/>
+  <path d="M158 53C77 94 170 87 246 47C264 38 278 28 250 30C303 21 291 37 247 58C140 105 75 92 158 53Z" fill="#bf75ff"/>
+  <path d="M118 83Q167 90 254 48Q283 33 272 29Q298 33 245 57Q166 93 118 83Z" fill="#fce5ff"/>
+  <path d="M252 38L259 36L263 23L265 34L277 35L266 40L262 52L260 41Z" fill="white"/>
+ </g>
+</svg>
+

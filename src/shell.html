@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#110c20">
+<meta name="description" content="Hole City: a 3D gravity-well adventure through 200 levels in 25 living worlds. Race 1–7 AI rivals, grow your XP, unlock well styles and hear the Hum.">
+<title>Hole City</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<!--SYMBOLS-->
+<main id="app">
+ <canvas id="scene" aria-label="Hole City game"></canvas>
+ <div id="backdrop">
+   <img id="art" src="KEY_ART" alt="">
+   <div class="shade"></div><div id="embers"></div>
+ </div>
+ <div id="hud" hidden>
+   <div class="topFade"></div>
+   <div class="mission"><span id="hudLevel"></span><strong id="hudName"></strong><div class="track"><i id="goalFill"></i></div><div id="hudGoal"></div></div>
+   <div class="timer"><svg class="ico"><use href="#ico-time"/></svg><span id="clock"></span></div>
+   <div class="score"><span>Score</span><strong id="score"></strong><div id="chain"></div><div id="hudXp"><span id="hudLv">LV 1</span><div class="xpTrack"><i id="hudXpFill"></i></div><small id="hudXpText"></small></div></div>
+   <button id="pauseBtn" class="utility" aria-label="Pause"><svg class="ico"><use href="#ico-pause"/></svg></button>
+   <canvas id="radar" width="360" height="360" aria-label="Map of edible objects"></canvas>
+   <div id="standings" hidden></div>
+   <div id="rivalTags"></div>
+   <div id="speech" aria-hidden="true"></div>
+   <button id="pulseBtn" aria-label="Gravity pulse"><svg class="ico"><use href="#ico-bolt"/></svg><span>Gravity pulse<small id="pulseKey"></small></span></button>
+   <div id="callout" role="status"></div>
+   <div id="tip"></div>
+   <div id="floaters"></div>
+   <div id="joystick" hidden><i></i></div>
+ </div>
+ <section id="home" class="screen">
+   <div class="utilities">
+    <span id="stars" aria-label="Campaign stars"></span>
+    <span id="rankChip" aria-label="Player level"><b id="rankLv">LV 1</b><i><em id="rankXpFill"></em></i></span>
+    <button id="homeSound" class="utility" aria-label="Mute sound"></button>
+    <button id="fullBtn" class="utility" aria-label="Enter fullscreen"></button>
+   </div>
+   <div class="titleMenu">
+    <h1><!--WORDMARK--></h1>
+    <nav id="mainMenu" aria-label="Main menu" class="list"></nav>
+   </div>
+   <div id="homeStatus"></div>
+ </section>
+ <section id="map" class="screen inner" hidden>
+   <div class="mapShell">
+    <header><button class="back" aria-label="Back to main menu"></button><h2>Level select</h2><span id="mapStars"></span></header>
+    <div class="mapContent">
+     <nav id="districts" aria-label="Choose a world"></nav>
+     <div class="detail">
+      <div class="postcard"><div id="worldImage"></div><span id="worldGlyph" hidden></span><div><h3 id="worldTitle"></h3><p id="worldTag"></p></div></div>
+      <div id="stages" aria-label="Choose a level"></div>
+      <div id="stageInfo"></div>
+     </div>
+    </div>
+   </div>
+ </section>
+ <section id="panel" class="screen inner" hidden>
+   <div class="panelShell">
+    <header><button class="back" aria-label="Back"></button><h2 id="heading"></h2></header>
+    <div id="contents"></div>
+    <nav id="actions" class="list" aria-label="Actions"></nav>
+   </div>
+ </section>
+ <div id="prompts"></div>
+ <div id="levelUp" aria-live="polite"></div>
+ <div id="message" role="status"></div>
+ <div id="wipe"></div>
+ <div id="graphicsError" hidden><h2>Graphics unavailable</h2><p>This game needs WebGL. Enable hardware acceleration or open the file in a WebGL browser, then reload.</p><button onclick="location.reload()">Reload</button></div>
+</main>
+<!--SCRIPT-->
+</body>
+</html>

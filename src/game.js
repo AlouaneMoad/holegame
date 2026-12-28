@@ -1,0 +1,317 @@
+const RUSH_QUOTA=60, BONUS_LIMIT=30;
+const RUSH_THEMES=[3,1,2,9,4,7,0,8,5,6,10,11,12,16,13,14,19,18,15,20,21,22,23,24,17];
+let bonusEarned=0,runXp=0,rivalHudNext=0;
+let resultTimer,lastT=0,perfT=0,perfN=0,miniT=0,frameStats={},perfDelay=0;
+const _projV=new THREE.Vector3();
+const nextRush=()=>({
+  num:0,name:'Score Rush',theme:RUSH_THEMES[(round-1)%RUSH_THEMES.length],
+  N:4,seed:26873+3319*round,time:60,goal:Infinity,sizeMul:1
+});
+function startLevel(n){
+  currentLevel=clamp(n|0,1,LEVEL_COUNT);mode='campaign';launch(LEVELS[currentLevel-1]);
+}
+function startRush(){bonusEarned=0;round=1;mode='rush';launch(nextRush())}
+function restart(){
+  clearTimeout(resultTimer);
+  if(mode==='rival')startRival();
+  else if(mode==='rush')startRush();
+  else startLevel(currentLevel);
+}
+function launch(cfg){
+  clearTimeout(resultTimer);clearTimeout(callTimer);clearTimeout(tipTimer);
+  $('callout').textContent='';$('tip').textContent='';$('floaters').replaceChildren();
+  const sp=$('speech');if(sp)sp.replaceChildren();
+  unlockAudio();maxChain=0;bonusEarned=0;runXp=0;rivalResolved=false;rivalHudNext=0;sceneMode='game';
+  updateXPUI();
+  buildScene(cfg);setScreen('playing');
+  miniT=perfN=perfT=0;perfDelay=1;
+  syncHUD();drawRadar();transition();sfx.click();lastT=0;
+  if(mode==='campaign'){
+    if(currentLevel===1)hint(device==='pad'?'Move with the left stick. Swallow the marked objects.':device==='touch'?'Drag to move. Swallow the marked objects.':'Move with WASD or arrows. Swallow the marked objects.');
+    else if(currentLevel===2)hint('Chain bites within 2.1 seconds for up to double points.');
+    else if(currentLevel===LEVEL_COUNT)hint('Final level. Reach '+cfg.goal.toFixed(2)+' m and wake the Heart of the Hum.');
+  }else if(mode==='rush')hint('Catch yellow cabs for +2s. Chain 8 bites for +1s.');
+  else if(mode==='rival'){
+    const f=rivalCfg.format;
+    hint(f==='race'?`First to ${cfg.goal.toFixed(2)} m wins. Use your pulse to break away.`:f==='feast'?'Swallow more objects than every rival before time runs out.':'Out-score every rival. Cabs and chains are worth the most.',5600);
+    callout(`${rivalCfg.count+1} WELLS  ·  ${cfg.N}×${cfg.N} CITY  ·  ${RIVAL_FORMATS[f].short}`,2200);
+  }
+}
+function advanceRound(){
+  const carry={score,totalEaten,buildingsEaten,timeLeft,elapsed,streak,lastEatAt};
+  round++;buildScene(nextRush());
+  ({score,totalEaten,buildingsEaten,timeLeft,elapsed,streak,lastEatAt}=carry);
+  transition();callout('District '+round+'  /  '+curTheme.name,1850);
+  sfx.unlock();lastT=0;
+}
+function xpCardHTML(){
+  const p=profileFromXp(save.xp||0),rank=rankForLevel(p.level);
+  return `<div class="xpCard">
+    <div class="xpCardTop"><span>+${number(runXp)} XP this run</span><b>Lv ${p.level} · ${rank.name}</b></div>
+    <div class="xpBar"><i style="width:${(p.pct*100).toFixed(1)}%"></i></div>
+    <small>${number(p.xp)} / ${number(p.need)} XP to level ${p.level+1}</small>
+  </div>`;
+}
+function onLevelWon(){
+  if(state!=='playing'||mode!=='campaign')return;
+  const n=currentLevel,cfg=curCfg,pct=timeLeft/levelInfo.time,stars=pct>=.38?3:pct>=.2?2:1;
+  const first=!(save.stars[n]>0);
+  const prev=save.best[n]||0;
+  save.stars[n]=Math.max(stars,save.stars[n]||0);
+  save.best[n]=Math.max(prev,score);save.unlocked=Math.max(save.unlocked,Math.min(LEVEL_COUNT,n+1));
+  const clearBonus=30+stars*28+Math.round(timeLeft*.55)+(first?70:0)+(n>50?20:0);
+  addXP(clearBonus,{silent:true});
+  persist();sfx.win();vibrate(40);syncHUD();
+  const done=n===LEVEL_COUNT;
+  const next=done?null:LEVELS[n];
+  const nextNewWorld=!!next&&next.world>=BASE_WORLD_COUNT&&next.step===0;
+  // Highlight a freshly unlocked story chapter at the milestones.
+  let storyLine='';
+  const wl=WORLD_LEVELS[cfg.world],cleared=wl.filter(l=>(save.stars[l.num]||0)>0).length;
+  const chapIdx=cleared===wl.length?2:(wl.length<=5?cleared===2:cleared===4)?1:-1;
+  if(chapIdx>=0){
+    const ch=WORLD_STORIES[cfg.world].chapters[chapIdx];
+    storyLine=`<p class="storyUnlock">${icon('book')} New chapter unlocked · <b>${ch.title}</b></p>`;
+  }
+  closeRun(()=>panel('won',done?'Heart of the Hum':'Level clear',`${starRow(stars)}
+      <p>Level ${padded(n)} / ${LEVEL_COUNT} · ${curCfg.name} · ${THEMES[cfg.world].name}</p>
+      <div class="statline">${stat('Score',number(score))}${stat('Time left',fmtTime(timeLeft))}${stat('Swallowed',totalEaten)}</div>
+      ${xpCardHTML()}
+      ${storyLine}
+      <p>${done?'Campaign complete. '+totalStars()+' of '+TOTAL_STARS+' stars collected. Every world is singing.':'Next up · '+next.name+' · '+THEMES[next.world].name}</p>`,
+      [choice('nextBtn','play',done?'Level select':nextNewWorld?'Next chapter':'Next level',()=>done?openLevels():playLevel(n+1)),
+        choice('winReplayBtn','retry','Play again',restart),
+        ...(!done?[choice('winLevelsBtn','levels','Level select',openLevels)]:[]),
+        choice('winHomeBtn','home','Main menu',()=>goHome())],()=>goHome()));
+}
+function onTimeUp(){
+  if(state!=='playing')return;
+  syncHUD();vibrate(40);
+  if(mode==='rush'){
+    const best=score>save.rushBest;
+    save.rushBest=Math.max(save.rushBest,score);
+    addXP(Math.round(score/50)+(round-1)*30,{silent:true});
+    persist();
+    if(best)sfx.win();else sfx.unlock();
+    closeRun(()=>panel('report',best?'New record':'Run complete',
+      `<p>Score Rush · District ${round} · ${curTheme.name}</p><div class="statline">${stat('Score',number(score))}${stat('Best',number(save.rushBest))}</div>
+       ${xpCardHTML()}
+       <p>${totalEaten} swallowed · Longest chain ${maxChain}</p>`,
+      [choice('rushRetry','retry','Run again',startRush),choice('rushExit','home','Main menu',()=>goHome(2))],()=>goHome(2)));
+  }else if(mode==='campaign'){
+    persist();sfx.lose();
+    closeRun(()=>panel('lost','Time’s up',`<p>Level ${padded(currentLevel)} / ${LEVEL_COUNT} · ${curCfg.name} · ${curTheme.name}</p>
+      <div class="statline">${stat('Radius',hole.rTarget.toFixed(2)+' m')}${stat('Goal',levelInfo.goal.toFixed(2)+' m')}${stat('Swallowed',totalEaten)}</div>
+      ${xpCardHTML()}
+      <p>Try the gravity pulse near a group of smaller targets. Chain bites to reach double points at 11.</p>`,
+      [choice('retryBtn','retry','Try again',restart),choice('loseLevelsBtn','levels','Level select',openLevels),
+       choice('loseHomeBtn','home','Main menu',()=>goHome())],()=>goHome()));
+  }
+}
+function closeRun(fn){
+  setScreen('closing');botOn=false;clearTimeout(resultTimer);
+  resultTimer=setTimeout(()=>{if(state==='closing')fn()},840);
+}
+function spawnFloater(x,y,z,html,cls='',color=''){
+  const v=_projV.set(x,y,z).project(camera);
+  if(v.z>1||Math.abs(v.x)>1.2||Math.abs(v.y)>1.25)return;
+  const el=document.createElement('div');
+  el.className='floater '+cls;
+  el.style.left=((v.x+1)*50)+'%';el.style.top=((1-v.y)*50)+'%';
+  el.innerHTML=html;if(color)el.style.color=color;
+  if($('floaters').childElementCount>=14)$('floaters').firstElementChild.remove();
+  $('floaters').append(el);setTimeout(()=>el.remove(),940);
+}
+function spawnScreamBubble(x,z,text,cls=''){
+  const box=$('speech');if(!box||liveBubbles>=8)return;
+  const v=_projV.set(x,.95,z).project(camera);
+  const px=(v.x+1)*50,py=(1-v.y)*50;
+  if(v.z>1||px<2||px>98||py<12.5||py>88)return;
+  liveBubbles++;
+  const el=document.createElement('div');
+  el.className='screamBubble'+(cls?' '+cls:'');el.textContent=text;
+  el.style.left=px+'%';el.style.top=py+'%';
+  box.append(el);
+  setTimeout(()=>{el.remove();liveBubbles=Math.max(0,liveBubbles-1)},1000);
+}
+function onEatFX(o,pts,mult,base,count,xpGain=0){
+  const big=o.kind==='building';
+  spawnFloater(o.x,Math.min(o.h*.65,2.5),o.z,'+'+number(pts)+(xpGain?` <small>+${xpGain} XP</small>`:''),big||o.type==='taxi'?'big':'',o.type==='taxi'?'#ffe054':'');
+  if(count===11){
+    if(mode!=='rush')callout('Double points!');
+    addXP(20,{silent:true});spawnFloater(o.x,Math.min(o.h*.65,2.5)+.5,o.z,'+20 XP <small>CHAIN</small>','xp-fly');
+  }else if(count===16&&mode!=='rush'){callout('Unstoppable!');addXP(35,{silent:true})}
+  else if(count===21&&mode!=='rush'){callout('City Eater!');addXP(50,{silent:true})}
+  if(o.type==='taxi'){tone(878,.21,'sine',.13,0,1466);vibrate(18)}
+  if(big)sfx.eatBig(o.r,count);else sfx.eatSmall(o.r,count);
+}
+const setText=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
+function syncHUD(){
+  const rush=mode==='rush',rival=mode==='rival';
+  setText('hudLevel',rival?`Rival Arena  /  ${RIVAL_FORMATS[rivalCfg.format].short}`:rush?'Score Rush  /  '+padded2(round):'Level '+padded(currentLevel)+' / '+LEVEL_COUNT+'  /  '+curTheme.name);
+  setText('hudName',rival?`${rivalCfg.count+1} wells · ${curTheme.name}`:rush?curTheme.name:curCfg.name);
+  let ratio,goal;
+  if(rival){
+    const f=rivalCfg.format;
+    if(f==='race'){
+      ratio=(hole.rTarget-START_R)/(levelInfo.goal-START_R);
+      goal=[hole.rTarget.toFixed(2)+' m','Target '+levelInfo.goal.toFixed(2)+' m'];
+    }else{
+      const mine=rivalPlayerMetric(),lead=Math.max(1,rivalLeaderMetric());
+      ratio=mine/Math.max(1,lead);
+      goal=f==='feast'?[totalEaten+' eaten','Leader '+Math.max(totalEaten,...rivals.map(r=>r.eaten))+' eaten']:[number(score)+' pts','Leader '+number(Math.max(score,...rivals.map(r=>r.score)))+' pts'];
+    }
+  }else if(rush){
+    ratio=roundEaten/RUSH_QUOTA;
+    goal=[roundEaten+' / '+RUSH_QUOTA,'District ×'+(1+(round-1)*.25).toFixed(2)];
+  }else{
+    ratio=(hole.rTarget-START_R)/(levelInfo.goal-START_R);
+    goal=[hole.rTarget.toFixed(2)+' m','Goal '+levelInfo.goal.toFixed(2)+' m'];
+  }
+  $('goalFill').style.transform='scaleX('+clamp(ratio,0,1)+')';
+  const g=$('hudGoal'),label=goal.join('|');
+  if(g.dataset.label!==label){g.dataset.label=label;g.innerHTML=`<span>${goal[0]}</span><span>${goal[1]}</span>`}
+  setText('score',number(score));setText('clock',fmtTime(timeLeft));
+  $('clock').parentElement.classList.toggle('urgent',timeLeft<=10);
+  setText('chain',streak>1&&elapsed-lastEatAt<2.1?`${streak} chain  ·  ×${(1+.1*Math.min(10,streak-1)).toFixed(1)}`:'');
+  if(streak>1&&elapsed-lastEatAt<2.1)$('chain').style.setProperty('--time',(1-(elapsed-lastEatAt)/2.1).toFixed(3));
+  const pulse=$('pulseBtn');
+  pulse.classList.toggle('ready',pulseCooldown<=0);
+  pulse.classList.toggle('cooling',pulseCooldown>0);
+  pulse.style.setProperty('--charge',((1-pulseCooldown/7)*100).toFixed(1)+'%');
+  setText('pulseKey',pulseCooldown>0?pulseCooldown.toFixed(1)+' s':device==='pad'?padNames()[0]+(padStyle==='ps'?' / R2':' / RT'):device==='touch'?'Tap':'Space');
+  if(rival&&elapsed>=rivalHudNext){updateRivalHud();rivalHudNext=elapsed+.09}
+}
+const radar=$('radar').getContext('2d');
+function drawRadar(){
+  const c=radar,B=levelInfo.roadHalf,scale=156/(B*(CY+SY));
+  c.clearRect(0,0,360,360);c.save();c.translate(180,180);
+  function disk(x,y,r,color){c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=color;c.fill()}
+  disk(0,0,175,'#110a23dc');c.lineWidth=3;c.strokeStyle='#c8baff66';c.stroke();
+  c.beginPath();
+  for(let [x,z] of [[-B,-B],[B,-B],[B,B],[-B,B]])c.lineTo(screenX(x,z)*scale,screenY(x,z)*scale);
+  c.closePath();c.fillStyle='#53436b';c.fill();c.strokeStyle='#9580b5';c.stroke();
+  c.lineWidth=2;c.strokeStyle='#9480ae';c.beginPath();
+  for(let j=0;j<=levelInfo.N;j++){
+    const u=(j-levelInfo.N/2)*PITCH;
+    for(const [x,z,x2,z2] of [[u,-B,u,B],[-B,u,B,u]]){
+      c.moveTo(screenX(x,z)*scale,screenY(x,z)*scale);c.lineTo(screenX(x2,z2)*scale,screenY(x2,z2)*scale);
+    }
+  }
+  c.stroke();
+  for(const o of objects){
+    const eligible=o.r<=hole.r*.96;
+    const cab=o.type==='taxi';
+    disk(screenX(o.x,o.z)*scale,screenY(o.x,o.z)*scale,cab?6.7:eligible?4.85:3.6,cab?'#ffce2b':eligible?'#f5fdff':'#2f2540');
+  }
+  if(mode==='rival'){
+    for(const r of rivals){
+      const rx=screenX(r.x,r.z)*scale,rz=screenY(r.x,r.z)*scale,rr=Math.max(8,r.r*scale);
+      disk(rx,rz,rr+4,r.color);disk(rx,rz,rr,'#140b26');
+    }
+  }
+  const hx=screenX(hole.x,hole.z)*scale,hz=screenY(hole.x,hole.z)*scale;
+  disk(hx,hz,Math.max(9,hole.r*scale),'#1c0734');c.strokeStyle='#ec9aff';c.lineWidth=5;c.beginPath();c.arc(hx,hz,Math.max(9,hole.r*scale),0,TAU);c.stroke();c.restore();
+}
+function botDrive(){
+  let best=null,d=1e8;
+  for(const o of objects){
+    if(o.r>hole.rTarget*.96)continue;
+    const dist=Math.hypot(o.x-hole.x,o.z-hole.z);
+    if(dist<d){best=o;d=dist}
+  }
+  input.x=best?(best.x-hole.x)/(d||1):0;
+  input.y=best?(best.z-hole.z)/(d||1):0;
+}
+function step(dt){
+  if(state==='playing'){
+    if(botOn)botDrive();else pollInput();
+    updatePlaying(dt);
+    if((miniT-=dt)<=0){drawRadar();miniT=.078}
+    syncHUD();
+  }
+  if(state!=='playing'&&state!=='closing')return;
+  swirlTime+=dt*(save.reduced?.35:1);
+  updateFalling(dt);
+  for(const sp of spinners)if(sp.mesh.parent.visible&&!save.reduced)sp.mesh.rotation.z+=sp.speed*dt;
+  updateCrowd(dt);
+  updateWell(dt);updateGameCamera(dt);
+  if(mode==='rival'&&rivalTags.length)updateRivalTags();
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  pollPad(now);
+  updateScore();
+  const raw=lastT?Math.max(.0001,(now-lastT)*.001):.001;lastT=now;
+  if(sceneMode!=='game'||document.hidden)return;
+  const dt=Math.min(raw,.12);
+  if(state==='playing'||state==='closing'){
+    const substeps=Math.ceil(dt/.03334);
+    for(let j=0;j<substeps;j++)step(dt/substeps);
+    renderScene();
+    frameStats={calls:renderer.info.render.calls,tris:renderer.info.render.triangles};
+    if(save.quality==='Auto'&&state==='playing'&&(perfDelay-=dt)<=0){
+      perfN++;perfT+=raw;
+      if(perfT>2.25){
+        const fps=perfN/perfT;
+        const prev=adaptive;
+        if(fps<44)adaptive=Math.max(.69,adaptive-.16);
+        else if(fps>57&&adaptive>.74)adaptive=Math.min(1,adaptive+.06);
+        if(adaptive!==prev)refreshSize();
+        perfT=perfN=0;
+      }
+    }
+  }else if(needsRepaint){updateGameCamera(0);renderScene();needsRepaint=false}
+}
+let needsRepaint=true;
+window.addEventListener('resize',()=>needsRepaint=true);
+window.addEventListener('beforeunload',()=>{if(progressSaveTimer)persist()});
+
+// Keep the original tuning surface available for local playtests.
+function simulateGreedy(cfg){
+  if(sceneMode==='game')throw Error('Return to the main menu before simulating levels');
+  mode='campaign';buildScene(cfg);
+  let r=START_R,t=0,x=hole.x,z=hole.z,buildings=0,eaten=0,reachedAt=null;
+  const targets=objects.slice(),n=targets.length;
+  while(targets.length){
+    let best=-1,dist=Infinity;
+    targets.forEach((o,i)=>{
+      const d=Math.hypot(o.x-x,o.z-z);
+      if(o.r<=r*.96&&d<dist){dist=d;best=i}
+    });
+    if(best<0)break;
+    const o=targets.splice(best,1)[0];
+    t+=Math.max(0,dist-r*.66)/(5.3+r*1.4)+.13;
+    x=o.x;z=o.z;r=Math.sqrt(r*r+GROW_K*o.r*o.r);eaten++;
+    if(o.kind==='building')buildings++;
+    if(reachedAt===null&&r>=cfg.goal)reachedAt=+t.toFixed(1);
+  }
+  clearLevel();
+  return {num:cfg.num,goal:cfg.goal,theme:curTheme.id,N:cfg.N,time:cfg.time,reachedAt,ratio:reachedAt===null?null:+(reachedAt/cfg.time).toFixed(2),finalR:+r.toFixed(2),eaten,buildings,total:n};
+}
+window.__HC={
+  startLevel,playLevel,startRush,startRival,goHome,openLevels,pauseGame,resumeGame,rivalSetup,openJournal,
+  simulate(n){return simulateGreedy(LEVELS[n-1])},
+  simulateAll(){return LEVELS.map(simulateGreedy)},
+  dumpLevel(n){
+    if(sceneMode==='game')throw Error('Return to the main menu first');
+    mode='campaign';buildScene(LEVELS[n-1]);
+    const items=objects.map(({x,z,r,kind,type})=>({x,z,r,kind,type}));clearLevel();
+    return {num:n,N:levelInfo.N,startX:levelInfo.startX,startZ:levelInfo.startZ,items};
+  },
+  restoreMenu:goHome,
+  setHole(x,z,r){Object.assign(hole,{x,z,r,rTarget:r});updateGameCamera(0,true)},
+  forceUnlock(n){save.unlocked=clamp(n|0,1,LEVEL_COUNT);persist();if(state==='home')goHome()},
+  auto(on){botOn=!!on},
+  addXp(amount){return addXP(amount||0)},
+  setRivalCfg(cfg){if(cfg&&cfg.count!==undefined)rivalCfg.count=clamp(cfg.count|0,1,7);if(cfg&&RIVAL_FORMATS[cfg.format])rivalCfg.format=cfg.format;if(cfg&&RIVAL_DIFFS[cfg.difficulty])rivalCfg.difficulty=cfg.difficulty;saveRivalPrefs();persist()},
+  get info(){return {state,mode,sceneMode,currentLevel,hole:{x:hole.x,z:hole.z,r:hole.r,rt:hole.rTarget},goal:levelInfo.goal,time:levelInfo.time,timeLeft,elapsed,score,streak,round,roundEaten,bonusEarned,magnet,pulseCooldown,objects:objects.length,falling:falling.length,frame:renderer.info.render.frame,scale:dprCur,post:usePost(),xp:save.xp||0,level:profileFromXp(save.xp||0).level,runXp,crowd:humans.length,rivals:rivals.map(r=>({name:r.name,x:r.x,z:r.z,r:r.r,rt:r.rTarget,score:r.score,eaten:r.eaten})),rivalCfg:{...rivalCfg},crowdPanics,rivalResolved,cameraType:camera.type,fov:+camera.fov.toFixed(1),camPitch:+camPitch.toFixed(3),worldHeight:+worldHeight.toFixed(2),arenaN:levelInfo.N||0,levelCount:LEVEL_COUNT,worldCount:WORLD_COUNT,...frameStats}},
+  save
+};
+// TEST_HOOK
+function boot(){
+  try{initScene()}catch(e){$('graphicsError').hidden=false;console.error(e);return}
+  restoreRivalPrefs();applyHoleSkin(save.skin);updateXPUI();
+  bindUI();goHome();requestAnimationFrame(frame);
+}
+boot();
