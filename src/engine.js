@@ -8,27 +8,58 @@ const CAM_YAW=.557, pitch=.875, SP=Math.sin(pitch), CP=Math.cos(pitch);
 let yaw=CAM_YAW, CY=Math.cos(yaw), SY=Math.sin(yaw);
 function setYaw(v){yaw=v;CY=Math.cos(yaw);SY=Math.sin(yaw);}
 // 2.5D is the classic fixed isometric angle. 3D Orbit sits at a similarly comfortable
-// high pitch and normal zoom, but the camera can be orbited freely (mouse drag, Q/E, right stick).
+// high pitch and normal zoom, but the camera can be orbited freely (mouse look, Q/E, right stick).
 const VIEW_3D={pitch:.71,fov:36,height:1}, VIEW_25D={pitch:.8,fov:34,height:1};
-const TILT_MIN=.5, TILT_MAX=1.05;
-let viewMode='2.5d', camYawTarget=CAM_YAW, camTiltTarget=VIEW_3D.pitch, camKick=0, hitStop=0;
+const TILT_MIN=.5, TILT_MAX=1.05, ZOOM_MIN=.8, ZOOM_MAX=1.18;
+let viewMode='2.5d', camYawTarget=CAM_YAW, camTiltTarget=VIEW_3D.pitch, camZoom=1, camZoomTarget=1, camKick=0, hitStop=0;
+let pointerLocked=false, ignoreEscUntil=0, lockReleaseExpected=false;
+const mouseLockSupported=!isTouch;
+function requestMouseLock(){
+  if(!mouseLockSupported||viewMode!=='3d'||state!=='playing'||pointerLocked)return;
+  if(document.pointerLockElement===canvas)return;
+  try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}
+}
+function releaseMouseLock(){
+  if(document.pointerLockElement===canvas&&document.exitPointerLock){
+    lockReleaseExpected=true;
+    try{document.exitPointerLock();}catch(e){lockReleaseExpected=false;}
+  }
+}
+function updateMouseLockUI(){
+  const el=document.getElementById('mouseLock');if(!el)return;
+  const show=mouseLockSupported&&viewMode==='3d'&&state==='playing'&&!pointerLocked;
+  if(el.hidden===!show)return;el.hidden=!show;
+}
 function setViewMode(m){
   viewMode=m==='3d'?'3d':'2.5d';
   camYawTarget=CAM_YAW;
   if(viewMode==='3d')camTiltTarget=VIEW_3D.pitch;
-  if(typeof save!=='undefined'){save.view=viewMode;if(typeof persist==='function')persist();}
+  if(typeof save!=='undefined'){save.view=viewMode;save.viewV2=true;if(typeof persist==='function')persist();}
+  if(viewMode==='2.5d')releaseMouseLock();else requestMouseLock();
+  updateMouseLockUI();
   needsRepaint=true;
 }
 function toggleViewMode(){
   setViewMode(viewMode==='3d'?'2.5d':'3d');
-  if(typeof notify==='function')notify(viewMode==='3d'?'3D Orbit · drag mouse / Q E to turn the camera':'View · 2.5D');
+  const msg=viewMode==='3d'?'3D Orbit · move mouse to look · wheel zooms · Esc frees the mouse':'View · 2.5D';
+  if(typeof state!=='undefined'&&state==='playing'&&typeof callout==='function')callout(msg,1700);
+  else if(typeof notify==='function')notify(msg);
   return viewMode;
 }
-// Orbit the 3D view: dx turns around the hole, dy tilts between low and top-down.
-function orbitCamera(dx,dy){
+// Pointer-locked look (mouse captured): raw movement deltas orbit the camera freely.
+function orbitLook(dx,dy){
+  camYawTarget-=dx*.0031;
+  camTiltTarget=clamp(camTiltTarget+dy*.0022,TILT_MIN,TILT_MAX);
+}
+// 3D Orbit look: no clicking needed. The cursor's position around the screen centre
+// turns the camera (edges = all the way round, centre = default angle) and tilts it.
+function orbitToPointer(px,py){
   if(viewMode!=='3d')return;
-  camYawTarget-=dx*.0062;
-  camTiltTarget=clamp(camTiltTarget+dy*.0032,TILT_MIN,TILT_MAX);
+  const rawX=clamp((px/innerWidth)*2-1,-1,1),rawY=clamp((py/innerHeight)*2-1,-1,1),dz=.1;
+  const nx=Math.abs(rawX)<dz?0:Math.sign(rawX)*(Math.abs(rawX)-dz)/(1-dz);
+  const ny=Math.abs(rawY)<dz?0:Math.sign(rawY)*(Math.abs(rawY)-dz)/(1-dz);
+  camYawTarget=CAM_YAW-nx*Math.PI*.95;
+  camTiltTarget=clamp(VIEW_3D.pitch+ny*.3,TILT_MIN,TILT_MAX);
 }
 const screenX=(x,z)=>x*CY-z*SY, screenY=(x,z)=>(x*SY+z*CY)*SP;
 const input={x:0,y:0}, hole={x:0,z:0,r:START_R,rTarget:START_R,vx:0,vz:0},camFocus={x:0,z:0,r:START_R};
@@ -193,7 +224,7 @@ class Builder{
 }
 let postTarget,postScene,postCamera,postMat;
 function initScene(){
-  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.info.autoReset=false;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -324,6 +355,7 @@ function updateGameCamera(dt,snap=false){
   const aspect=viewW/viewH;
   const growth=(7.75+3.24*camFocus.r)*(is3d?VIEW_3D.height:1);
   let targetH=growth;
+  if(mode==='chaos')targetH=clamp(17+camFocus.r*1.35,18,30);
   if(mode==='rival'&&levelInfo.roadHalf){
     // Rival arenas start close enough to read your own well, then pull back as the city wakes up.
     const span=levelInfo.roadHalf*2+2.5;
@@ -332,7 +364,10 @@ function updateGameCamera(dt,snap=false){
     targetH=Math.max(targetH,span*(.45+.21*prog)*(is3d?VIEW_3D.height:1));
   }
   camKick*=Math.exp(-dt*7.5);
-  targetH*=clamp(1+camKick,.82,1.14);
+  if(snap)camZoom=camZoomTarget;
+  else camZoom+=(camZoomTarget-camZoom)*(1-Math.exp(-dt*7));
+  // Mouse-wheel zoom is 3D Orbit only and clamped so the playfield never breaks.
+  targetH*=clamp(1+camKick,.82,1.14)*(is3d?camZoom:1);
   const targetHAdjusted=targetH*Math.max(1,Math.min(mode==='rival'?2.25:2.3,.93/aspect));
   if(snap)worldHeight=targetHAdjusted;else worldHeight+=(targetHAdjusted-worldHeight)*(1-Math.exp(-dt*(is3d?3.4:2.9)));
   const speed=Math.hypot(hole.vx,hole.vz),maxSpeed=5.3+hole.r*1.4;
@@ -372,6 +407,8 @@ function updateGameCamera(dt,snap=false){
   }
 }
 function clearLevel(){
+  if(sceneMode==='menu'&&film)discardFilm();
+  clearChaos();
   if(levelRoot){
     scene.remove(levelRoot);
     levelRoot.traverse(o=>{

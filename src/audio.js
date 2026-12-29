@@ -58,47 +58,79 @@ function noiseBurst(dur = 0.15, vol = 0.2, freq = 500, when = 0, q = 0.8) {
   src.connect(f); f.connect(g); g.connect(master);
   src.start(t0); src.stop(t0 + dur + 0.03);
 }
-/* Cartoon-cartoon vocal formant synth. No recordings — just vowels, pitch and panic. */
+/* Soft cartoon voices: warm triangle "eek / aah / whoa / yip" vowels with a gentle
+   formant blend and a hint of breath. Far friendlier than the old buzzy saw/square yelp. */
 let lastScreamAt = -9;
-function synthScream(vol = 0.18, variant = 0, pitch = 1) {
+function synthScream(vol = 0.16, variant = 0, pitch = 1) {
   if (!actx || actx.state !== 'running' || save.muted) return;
-  if (actx.currentTime - lastScreamAt < 0.14) return;
+  if (actx.currentTime - lastScreamAt < 0.12) return;
   lastScreamAt = actx.currentTime;
-  vol = Math.max(0.025, Math.min(0.34, vol)); pitch = Math.max(0.65, Math.min(1.75, pitch));
-  const t0 = actx.currentTime + 0.005, dur = 0.36 + (variant % 3) * 0.07 + Math.random() * 0.12;
+  vol = Math.max(0.02, Math.min(0.26, vol)); pitch = Math.max(0.7, Math.min(1.6, pitch));
+  const kind = ((variant % 4) + 4) % 4;
+  const t0 = actx.currentTime + 0.008;
+  const dur = [0.2, 0.28, 0.24, 0.16][kind] * (0.9 + Math.random() * 0.22);
   const out = actx.createGain();
   out.gain.setValueAtTime(0.0001, t0);
-  out.gain.exponentialRampToValueAtTime(vol, t0 + 0.045);
-  out.gain.setValueAtTime(vol, t0 + dur * 0.56);
+  out.gain.exponentialRampToValueAtTime(vol, t0 + 0.03);
+  out.gain.setValueAtTime(vol * 0.82, t0 + dur * 0.55);
   out.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   out.connect(master);
-  const forms = variant % 3 === 1
-    ? [[430, 1.1, 1], [2050, 1.5, 1], [2950, 1.8, .55]]
-    : variant % 3 === 2
-      ? [[530, 1, .85], [920, 1.1, .95], [2500, 1.4, .45]]
-      : [[750, 1, 1], [1220, 1.25, .72], [2800, 1.5, .4]];
-  const base = (variant % 3 === 1 ? 530 : variant % 3 === 2 ? 410 : 620) * pitch;
-  const osc = actx.createOscillator(); osc.type = variant % 2 ? 'sawtooth' : 'square';
-  osc.frequency.setValueAtTime(base * 0.82, t0);
-  osc.frequency.exponentialRampToValueAtTime(base * 1.9, t0 + dur * 0.22);
-  osc.frequency.exponentialRampToValueAtTime(base * 1.36, t0 + dur * 0.6);
-  osc.frequency.exponentialRampToValueAtTime(base * 0.68, t0 + dur);
-  for (const [f, q, g] of forms) {
-    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * pitch; bp.Q.value = q * 2.2;
-    const fg = actx.createGain(); fg.gain.value = g * 0.9;
+  const base = [640, 480, 420, 700][kind] * pitch;
+  const osc = actx.createOscillator();
+  osc.type = 'triangle';
+  const f = osc.frequency;
+  if (kind === 0) {        // "eek!" — quick upward chirp
+    f.setValueAtTime(base * 0.8, t0);
+    f.exponentialRampToValueAtTime(base * 1.75, t0 + dur * 0.32);
+    f.exponentialRampToValueAtTime(base * 1.2, t0 + dur);
+  } else if (kind === 1) { // "aah!" — starts bright, sags away
+    f.setValueAtTime(base * 1.25, t0);
+    f.exponentialRampToValueAtTime(base * 1.45, t0 + dur * 0.16);
+    f.exponentialRampToValueAtTime(base * 0.74, t0 + dur);
+  } else if (kind === 2) { // "whoa!" — rises then settles
+    f.setValueAtTime(base * 0.82, t0);
+    f.exponentialRampToValueAtTime(base * 1.55, t0 + dur * 0.5);
+    f.exponentialRampToValueAtTime(base * 1.05, t0 + dur);
+  } else {                 // "yip!" — short startled hop
+    f.setValueAtTime(base * 1.05, t0);
+    f.exponentialRampToValueAtTime(base * 1.85, t0 + dur * 0.3);
+    f.exponentialRampToValueAtTime(base * 0.95, t0 + dur);
+  }
+  // gentle natural vibrato (not a buzzy ring-mod)
+  const lfo = actx.createOscillator(), lg = actx.createGain();
+  lfo.type = 'sine'; lfo.frequency.value = 5.2 + Math.random() * 2.6;
+  lg.gain.value = base * (0.02 + Math.random() * 0.012);
+  lfo.connect(lg); lg.connect(f); lfo.start(t0); lfo.stop(t0 + dur + 0.03);
+  // vowel formants, rolled off softly so the voice stays round and cute
+  const vowels = [
+    [[650, 5, .9], [1250, 7, .6], [2600, 9, .25]],
+    [[880, 5, .85], [1450, 6, .5], [2700, 9, .18]],
+    [[540, 4, .95], [980, 5, .5], [2450, 8, .16]],
+    [[720, 6, .9], [1750, 8, .45], [2600, 9, .16]]
+  ][kind];
+  for (const [hz, q, g] of vowels) {
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = hz * pitch; bp.Q.value = q;
+    const fg = actx.createGain(); fg.gain.value = g;
     osc.connect(bp); bp.connect(fg); fg.connect(out);
   }
-  const lfo = actx.createOscillator(), lg = actx.createGain();
-  lfo.type = 'sine'; lfo.frequency.value = 19 + pitch * 8 + Math.random() * 7; lg.gain.value = 22 * pitch;
-  lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t0); lfo.stop(t0 + dur + 0.03);
-  osc.start(t0); osc.stop(t0 + dur + 0.03);
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.value = 1700 * pitch; lp.Q.value = 0.4;
+  const dg = actx.createGain(); dg.gain.value = 0.28;
+  osc.connect(lp); lp.connect(dg); dg.connect(out);
+  osc.start(t0); osc.stop(t0 + dur + 0.04);
+  // a little breath on top so it reads as a voice, not a synth beep
   const buf = getNoise();
   if (buf) {
     const src = actx.createBufferSource(); src.buffer = buf;
-    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2300 * pitch; bp.Q.value = 0.85;
+    const nf = actx.createBiquadFilter(); nf.type = 'bandpass';
+    nf.frequency.value = 1500 * pitch; nf.Q.value = 0.7;
     const ng = actx.createGain();
-    ng.gain.setValueAtTime(0.0001, t0); ng.gain.linearRampToValueAtTime(vol * 0.32, t0 + 0.05); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.85);
-    src.connect(bp); bp.connect(ng); ng.connect(master); src.start(t0); src.stop(t0 + dur + 0.03);
+    ng.gain.setValueAtTime(0.0001, t0);
+    ng.gain.linearRampToValueAtTime(vol * 0.14, t0 + 0.035);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.8);
+    src.connect(nf); nf.connect(ng); ng.connect(master);
+    src.start(t0); src.stop(t0 + dur + 0.03);
   }
 }
 const sfx = {
@@ -262,6 +294,39 @@ function percussion(when,hit){
     noise.connect(filter);filter.connect(amp);amp.connect(scoreBus);noise.start(when);noise.stop(when+.124);
   }
 }
+// Collapse simultaneous bites by instrument. Each group plays on the next
+// subdivision of the existing score, with a short tail if the player keeps moving.
+const riffs=new Map();
+let scoreDip=0;
+function scoreBite(o){
+  if(!save.music||save.muted||mode!=='chaos')return;
+  const key=mutationType(o)||'tick';
+  riffs.set(key,Math.min(4,(riffs.get(key)||0)+1));
+}
+function playBites(notes,when,step){
+  for(const [key,count] of riffs){
+    const intensity=.075+count*.021;
+    if(key==='turbo')voice(notes[0]-5,when,.55,intensity*1.52,'triangle',.009);
+    else if(key==='tornado')percussion(when,step%2===0);
+    else if(key==='void'){
+      for(let k=1;k<4;k++)voice(notes[k]-12,when,1.11,intensity*.8,'triangle',.039);
+    }else if(key==='magnet'){
+      voice(notes[2]+12,when,.32,intensity,'sine',.003,4);
+      voice(notes[4]+12,when+.074,.26,intensity*.66,'sine',.01);
+    }else if(key==='sugar'){
+      voice(notes[1+step%4]+12,when,.42,intensity,'triangle',.006);
+      voice(notes[1+step%4]+24,when+.03,.23,intensity*.38,'sine',.012);
+    }else voice(notes[1+(step+count)%4],when,.18,.062,'sine',.008);
+  }
+  riffs.clear();
+}
+function playDropSound(){
+  if(!actx||save.muted)return;
+  scoreDip=actx.currentTime+.17;
+  noiseBurst(.19,.12,7200);noiseBurst(.31,.23,360,.13);
+  tone(148,.81,'sine',.48,.14,32);
+  tone(295,.39,'triangle',.18,.14,66);
+}
 function updateScore(){
   if(!actx||actx.state!=='running')return;
   if(!scoreBus)buildScore();
@@ -270,9 +335,10 @@ function updateScore(){
   const hot=chaining&&streak>=5,blaze=chaining&&streak>=11;
   const urgent=active&&timeLeft<=10&&mode!=='rival';
   const tier=blaze?3:hot?2:1;
-  const level=save.muted||!save.music||document.hidden?0:(save.volume==null?1:save.volume)*(active?.63:sceneMode==='menu'?.32:.13);
+  if(!active||!save.music||save.muted)riffs.clear();
+  const level=save.muted||!save.music||document.hidden||now<scoreDip?0:(save.volume==null?1:save.volume)*(active?.63:sceneMode==='menu'?.32:.13);
   if(level!==scoreVolume||lastScoreTier!==tier){
-    scoreBus.gain.setTargetAtTime(level,now,.13);scoreVolume=level;lastScoreTier=tier;
+    scoreBus.gain.setTargetAtTime(level,now,now<scoreDip?.016:.13);scoreVolume=level;lastScoreTier=tier;
     scoreFilter.frequency.setTargetAtTime(active?(blaze?3300:hot?2650:2350)+(urgent?250:0):920,now,.21);
   }
   if(!level)return;
@@ -287,6 +353,7 @@ function updateScore(){
   while(beatTime<now+.135){
     const bar=Math.floor(eighth/8),step=eighth%8;
     const notes=harmony[bar%8];
+    if(active&&riffs.size)playBites(notes,beatTime,step);
     if(step===0){
       for(let i=1;i<5;i++){
         voice(notes[i],beatTime,3.85,.055,'triangle',.29);

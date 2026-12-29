@@ -3,7 +3,7 @@ function updatePlaying(dt) {
   if (!clockHold) { elapsed += dt; timeLeft -= dt; }
 
   const r = hole.r;
-  const sp = 5.3 + r * 1.4;
+  const sp = (5.3 + r * 1.4) * (mode==='chaos' ? chaosSpeed() : 1);
   const mag = Math.hypot(input.x, input.y);
   const sc = mag > 1 ? 1 / mag : 1;
   const tx = input.x * sc * sp, tz = input.y * sc * sp;
@@ -21,12 +21,15 @@ function updatePlaying(dt) {
   if (Math.abs(hole.rTarget - hole.r) < 0.0015) hole.r = hole.rTarget;
 
   // the gravity pulse wave leads its pull: reach matches the visible expanding ring
-  const eatLimit = hole.r * 0.96;
+  if(mode==='chaos'&&!clockHold)updateEncounter(dt);
+  if(state!=='playing')return;
+  const eatLimit = edibleLimit();
   const reach = hole.r * (.98 + (magnet > 0 ? 1.67 * (1 - magnet) : 0));
   updateSuction(dt, eatLimit, reach);
   for (let i = objects.length - 1; i >= 0; i--) {
     const o = objects[i];
     if (o.r > eatLimit) continue;
+    if (mode==='chaos')pullMutation(o,dt);
     const dx = o.x - hole.x, dz = o.z - hole.z;
     const dist = Math.sqrt(dx * dx + dz * dz);
     if (dist < reach + o.r * 0.32) {
@@ -98,8 +101,9 @@ function swallow(o, idx) {
   score += pts; totalEaten++;
   if (o.kind === 'building') buildingsEaten++;
   // gulp: a chunk of the growth lands immediately so every bite visibly swells the well
+  registerBite(o);
   const before = hole.rTarget;
-  hole.rTarget = Math.sqrt(hole.rTarget * hole.rTarget + GROW_K * o.r * o.r);
+  hole.rTarget = Math.sqrt(hole.rTarget * hole.rTarget + GROW_K * o.r * o.r * (mode==='chaos'?chaosGrowth():1));
   hole.r += (hole.rTarget - before) * 0.35;
   const xpGain=addXP(Math.max(2,Math.round(pts/22)+Math.round(o.r*2.5)));
 
@@ -127,7 +131,7 @@ function swallow(o, idx) {
   }
   if (o.r >= .9) hitStop = Math.max(hitStop, Math.min(.11, .035 + o.r * .025));
   if (building && typeof startleCrowd === 'function') startleCrowd(o.x, o.z, 4.2 + o.r * 1.5);
-  onEatFX(o, pts, mult, base, streak, xpGain);
+  if(!chaos?.dropping)onEatFX(o, pts, mult, base, streak, xpGain);
 
   if (mode==='campaign' && hole.rTarget >= levelInfo.goal - 0.0005) {
     onLevelWon();

@@ -376,5 +376,5 @@ function finishRivalRound(trigger) {
   closeRun(() => panel('report', title, body,
     [choice('rivalRetry', 'retry', 'Rematch', () => startRival()),
      choice('rivalSetupBtn', 'rivals', 'Change arena', () => rivalSetup()),
-     choice('rivalHomeBtn', 'home', 'Main menu', () => goHome(2))], () => goHome(2)));
+     choice('rivalHomeBtn', 'home', 'Main menu', () => goHome(3))], () => goHome(3)));
 }

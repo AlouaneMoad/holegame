@@ -14,7 +14,7 @@ function dailyCfg(r=1){
   return {num:0,name:'Daily Challenge',theme:(seed+r-1)%THEMES.length,N:4,seed:seed*17+3319*r,time:60,goal:Infinity,sizeMul:1,daily:true};
 }
 function nextRush(){
-  if(curCfg&&curCfg.daily)return dailyCfg(round);
+  if(dailyRun)return dailyCfg(round);
   return {num:0,name:'Score Rush',theme:RUSH_THEMES[(round-1)%RUSH_THEMES.length],N:4,seed:26873+3319*round,time:60,goal:Infinity,sizeMul:1};
 }
 function startLevel(n){
@@ -29,11 +29,14 @@ function startDaily(){
 }
 function restart(){
   clearTimeout(resultTimer);
-  if(mode==='rival')startRival();
+  if(mode==='chaos')startChaos();
+  else if(mode==='rival')startRival();
   else if(mode==='rush'){if(dailyRun)startDaily();else startRush();}
   else startLevel(currentLevel);
 }
 function launch(cfg){
+  discardFilm();
+  riffs.clear();
   clearTimeout(resultTimer);clearTimeout(callTimer);clearTimeout(tipTimer);
   $('callout').textContent='';$('tip').textContent='';$('floaters').replaceChildren();
   const sp=$('speech');if(sp)sp.replaceChildren();
@@ -42,15 +45,17 @@ function launch(cfg){
   lastHudScore=-1;chainTierPrev='';hitStop=0;camKick=0;clockHold=false;
   updateXPUI();
   if(mode==='campaign')save.lastPlay={mode:'campaign',level:currentLevel};
-  else if(mode==='rush'&&!cfg.daily)save.lastPlay={mode:'rush'};
-  else if(mode==='rival')save.lastPlay={mode:'rival'};
   persistSoon();
   setScreen('playing');transition();
+  if(viewMode==='3d')requestMouseLock();
   buildScene(cfg);
+  startFilm();
   syncHUD();drawRadar();sfx.go();
   playFrozen=save.reduced?.04:.46;
   lastT=0;miniT=perfN=perfT=0;perfDelay=1;
-  if(mode==='campaign'){
+  if(mode==='chaos'){
+    hint('Eat 5 objects. Circle a block to strip the boss’s armor.',4900);
+  }else if(mode==='campaign'){
     const par=cfg.par||Math.max(1,cfg.time*.62);
     if(currentLevel===1)hint(device==='pad'?'Move with the left stick. Swallow the glowing objects to grow. Reach '+cfg.goal.toFixed(2)+' m before 0:00.':device==='touch'?'Drag to move. Swallow the glowing objects to grow. Reach '+cfg.goal.toFixed(2)+' m before 0:00.':'Move with WASD or arrows. Swallow the glowing objects to grow. Reach '+cfg.goal.toFixed(2)+' m before 0:00.',6400);
     else if(currentLevel===2)hint('Chain bites within 2.1 seconds for up to double points. 3★ pace: beat '+fmtTime(par)+'.',6000);
@@ -69,7 +74,7 @@ function launch(cfg){
 function advanceRound(){
   timeLeft+=2;
   const carry={score,totalEaten,buildingsEaten,timeLeft,elapsed,streak,lastEatAt};
-  round++;buildScene(nextRush());
+  round++;archiveDistrict();buildScene(nextRush());startFilm(true);
   ({score,totalEaten,buildingsEaten,timeLeft,elapsed,streak,lastEatAt}=carry);
   transition();
   callout((curCfg.daily?'Daily district ':'District ')+round+'  /  '+curTheme.name+'  +2s',1850);
@@ -126,7 +131,8 @@ function onLevelWon(){
   persist();
   const done=n===LEVEL_COUNT;
   const next=done?null:LEVELS[n];
-  const nextNewWorld=!!next&&next.world>=BASE_WORLD_COUNT&&next.step===0;
+  const worldComplete=done||next.world!==cfg.world;
+  const nextNewWorld=!!next&&worldComplete&&next.world>=BASE_WORLD_COUNT;
   let storyLine='';
   const wl=WORLD_LEVELS[cfg.world],cleared=wl.filter(l=>(save.stars[l.num]||0)>0).length;
   const chapIdx=cleared===wl.length?2:(wl.length<=5?cleared===2:cleared===4)?1:-1;
@@ -160,6 +166,7 @@ function onLevelWon(){
           if(nextNewWorld){save.storySeen[next.world]=true;persist();}
           done?openLevels():playLevel(n+1);
         }),
+       ...(worldComplete?[choice('challengeWorldBoss','chaos','Boss · '+BOSS_BOOK[cfg.world].name,()=>openChaos(cfg.world))]:[]),
        ...(!done?[choice('winLevelsBtn','levels','Level select',openLevels)]:[]),
        choice('winHomeBtn','home','Main menu',()=>goHome())],()=>goHome());
     for(let i=0;i<shownStars;i++)setTimeout(()=>sfx.star(i),160+i*170);
@@ -168,6 +175,7 @@ function onLevelWon(){
 }
 function onTimeUp(){
   if(state!=='playing')return;
+  if(mode==='chaos'){finishChaos(false);return}
   vibrate(40);
   if(mode==='rush'){
     const best=score>save.rushBest;
@@ -198,7 +206,7 @@ function onTimeUp(){
        ${dailyLine}
        ${xpCardHTML()}
        <p>${totalEaten} swallowed · Longest chain ${maxChain}</p>`,
-      [choice('rushRetry','retry','Run again',daily?startDaily:startRush),choice('rushExit','home','Main menu',()=>goHome(3))],()=>goHome(3)));
+      [choice('rushRetry','retry','Run again',daily?startDaily:startRush),choice('rushExit','home','Main menu',()=>goHome(4))],()=>goHome(4)));
   }else if(mode==='campaign'){
     const n=currentLevel;
     const pct=clamp((hole.rTarget-START_R)/(levelInfo.goal-START_R),0,1);
@@ -223,12 +231,13 @@ function onTimeUp(){
        choice('loseHomeBtn','home','Main menu',()=>goHome())],()=>goHome()));
   }
 }
-function closeRun(fn){
+function closeRun(fn,delay=420){
+  if(film)sampleFilm(0,true);
   setScreen('closing');botOn=false;clearTimeout(resultTimer);
-  const wait=save.reduced?60:420;
+  const wait=save.reduced&&mode!=='chaos'?60:delay;
   resultTimer=setTimeout(()=>{
     if(state!=='closing')return;
-    fn();
+    finishFilm();fn();
     if(queuedConfirm){queuedConfirm=false;if(options[index])confirmOption();}
   },wait);
 }
@@ -259,7 +268,7 @@ function onEatFX(o,pts,mult,base,count,xpGain=0){
   const tier=Math.min(4,Math.floor((count-1)/5));
   const multTxt=mult>1.051?` <small>×${mult.toFixed(1)}</small>`:'';
   spawnFloater(o.x,Math.min(o.h*.65,2.5),o.z,'+'+number(pts)+multTxt+(xpGain?` <small>+${xpGain} XP</small>`:''),'tier'+tier+(big?' big':''),o.type==='taxi'?'#ffe054':'');
-  if(mode!=='rush'){
+  if(mode!=='rush'&&mode!=='chaos'){
     if(count===5){callout('On a roll!',820);sfx.chainTier();vibrate(10);}
     else if(count===8){callout('Feeding frenzy!',900);sfx.chainTier();vibrate(14);}
     else if(count===11)callout('Double points!');
@@ -284,10 +293,12 @@ function bumpEl(el){
 }
 function syncHUD(){
   const rush=mode==='rush',rival=mode==='rival';
-  setText('hudLevel',rival?`Rival Arena  /  ${RIVAL_FORMATS[rivalCfg.format].short}`:rush?((curCfg.daily?'Daily Challenge  /  ':'Score Rush  /  ')+padded2(round)):'Level '+padded(currentLevel)+' / '+LEVEL_COUNT+'  /  '+curTheme.name);
+  setText('hudLevel',mode==='chaos'?curTheme.name:rival?`Rival Arena  /  ${RIVAL_FORMATS[rivalCfg.format].short}`:rush?((curCfg.daily?'Daily Challenge  /  ':'Score Rush  /  ')+padded2(round)):'Level '+padded(currentLevel)+' / '+LEVEL_COUNT+'  /  '+curTheme.name);
   setText('hudName',rival?`${rivalCfg.count+1} wells · ${curTheme.name}`:rush?curTheme.name:curCfg.name);
   let ratio,goal;
-  if(rival){
+  if(mode==='chaos'){
+    [ratio,goal]=chaosHUD();
+  }else if(rival){
     const f=rivalCfg.format;
     if(f==='race'){
       ratio=(hole.rTarget-START_R)/(levelInfo.goal-START_R);
@@ -372,33 +383,36 @@ function syncHUD(){
 }
 const radar=$('radar').getContext('2d');
 function drawRadar(){
-  const c=radar,B=levelInfo.roadHalf,scale=156/(B*(CY+SY));
+  // Top-down minimap rotates with the camera so "up" is always away from the camera.
+  const c=radar,B=levelInfo.roadHalf,scale=150/(B*(Math.abs(CY)+Math.abs(SY)));
+  const mx=(x,z)=>(x*CY-z*SY)*scale,my=(x,z)=>(x*SY+z*CY)*scale;
   c.clearRect(0,0,360,360);c.save();c.translate(180,180);
   function disk(x,y,r,color){c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=color;c.fill()}
   disk(0,0,175,'#110a23dc');c.lineWidth=3;c.strokeStyle='#c8baff66';c.stroke();
   c.beginPath();
-  for(let [x,z] of [[-B,-B],[B,-B],[B,B],[-B,B]])c.lineTo(screenX(x,z)*scale,screenY(x,z)*scale);
+  for(let [x,z] of [[-B,-B],[B,-B],[B,B],[-B,B]])c.lineTo(mx(x,z),my(x,z));
   c.closePath();c.fillStyle='#53436b';c.fill();c.strokeStyle='#9580b5';c.stroke();
   c.lineWidth=2;c.strokeStyle='#9480ae';c.beginPath();
   for(let j=0;j<=levelInfo.N;j++){
     const u=(j-levelInfo.N/2)*PITCH;
     for(const [x,z,x2,z2] of [[u,-B,u,B],[-B,u,B,u]]){
-      c.moveTo(screenX(x,z)*scale,screenY(x,z)*scale);c.lineTo(screenX(x2,z2)*scale,screenY(x2,z2)*scale);
+      c.moveTo(mx(x,z),my(x,z));c.lineTo(mx(x2,z2),my(x2,z2));
     }
   }
   c.stroke();
   for(const o of objects){
-    const eligible=o.r<=hole.r*.96;
+    const eligible=o.r<=edibleLimit();
     const cab=o.type==='taxi';
-    disk(screenX(o.x,o.z)*scale,screenY(o.x,o.z)*scale,cab?6.7:eligible?4.85:3.6,cab?'#ffce2b':eligible?'#f5fdff':'#2f2540');
+    disk(mx(o.x,o.z),my(o.x,o.z),cab?6.7:eligible?4.85:3.6,cab?'#ffce2b':eligible?'#f5fdff':'#2f2540');
   }
   if(mode==='rival'){
     for(const r of rivals){
-      const rx=screenX(r.x,r.z)*scale,rz=screenY(r.x,r.z)*scale,rr=Math.max(8,r.r*scale);
+      const rx=mx(r.x,r.z),rz=my(r.x,r.z),rr=Math.max(8,r.r*scale);
       disk(rx,rz,rr+4,r.color);disk(rx,rz,rr,'#140b26');
     }
   }
-  const hx=screenX(hole.x,hole.z)*scale,hz=screenY(hole.x,hole.z)*scale;
+  if(chaos)drawChaosRadar(c,mx,my,disk);
+  const hx=mx(hole.x,hole.z),hz=my(hole.x,hole.z);
   disk(hx,hz,Math.max(9,hole.r*scale),'#1c0734');c.strokeStyle='#ec9aff';c.lineWidth=5;c.beginPath();c.arc(hx,hz,Math.max(9,hole.r*scale),0,TAU);c.stroke();c.restore();
 }
 function botDrive(){
@@ -417,7 +431,7 @@ function step(dt){
     const frozenNow=playFrozen>0;
     if(playFrozen>0)playFrozen=Math.max(0,playFrozen-dt);
     clockHold=frozenNow;
-    if(mode==='campaign'&&currentLevel===1&&!firstMoveDone){
+    if(((mode==='campaign'&&currentLevel===1)||mode==='chaos')&&!firstMoveDone){
       if(Math.hypot(input.x,input.y)>.08)firstMoveDone=true;else clockHold=true;
     }
     if(mode==='campaign'&&currentLevel===1&&!pulseHintShown&&totalEaten>=3&&!clockHold&&$('tip').textContent===''){
@@ -435,7 +449,10 @@ function step(dt){
   updateFalling(dt);
   for(const sp of spinners)if(sp.mesh.parent.visible&&!save.reduced)sp.mesh.rotation.z+=sp.speed*dt;
   updateCrowd(dt);
+  if(chaos)animateEncounter(dt);
   updateWell(dt);updateGameCamera(dt);
+  if(chaos)chaosGuide();
+  sampleFilm(dt);
   if(mode==='rival'&&rivalTags.length)updateRivalTags();
 }
 function frame(now){
@@ -443,7 +460,9 @@ function frame(now){
   pollPad(now);
   updateScore();
   const raw=lastT?Math.max(.0001,(now-lastT)*.001):.001;lastT=now;
-  if(sceneMode!=='game'||document.hidden)return;
+  if(document.hidden)return;
+  if(state==='replay'){playFilm(now);return}
+  if(sceneMode!=='game'){renderShowcase(now);return}
   const dt=Math.min(raw,.12);
   if(state==='playing'||state==='closing'){
     const substeps=Math.ceil(dt/.03334);
@@ -492,7 +511,7 @@ function simulateGreedy(cfg){
   return {num:cfg.num,goal:cfg.goal,theme:curTheme.id,N:cfg.N,time:cfg.time,reachedAt,ratio:reachedAt===null?null:+(reachedAt/cfg.time).toFixed(2),finalR:+r.toFixed(2),eaten,buildings,total:n};
 }
 window.__HC={
-  startLevel,playLevel,startRush,startDaily,startRival,rivalSetup,goHome,openLevels,pauseGame,resumeGame,openJournal,
+  startLevel,playLevel,startRush,startDaily,startChaos,openChaos,openHaven,startRival,rivalSetup,goHome,openLevels,pauseGame,resumeGame,openJournal,
   setViewMode,toggleViewMode,
   simulate(n){return simulateGreedy(LEVELS[n-1])},
   simulateAll(){return LEVELS.map(simulateGreedy)},
@@ -508,7 +527,7 @@ window.__HC={
   auto(on){botOn=!!on},
   addXp(amount){return addXP(amount||0)},
   setRivalCfg(cfg){if(cfg&&cfg.count!==undefined)rivalCfg.count=clamp(cfg.count|0,1,7);if(cfg&&RIVAL_FORMATS[cfg.format])rivalCfg.format=cfg.format;if(cfg&&RIVAL_DIFFS[cfg.difficulty])rivalCfg.difficulty=cfg.difficulty;saveRivalPrefs();persist()},
-  get info(){return {state,mode,sceneMode,view:viewMode,currentLevel,hole:{x:hole.x,z:hole.z,r:hole.r,rt:hole.rTarget},goal:levelInfo.goal,time:levelInfo.time,timeLeft,elapsed,score,streak,round,roundEaten,bonusEarned,magnet,pulseCooldown,objects:objects.length,falling:falling.length,frame:renderer.info.render.frame,scale:dprCur,post:usePost(),xp:save.xp||0,level:profileFromXp(save.xp||0).level,runXp,crowd:humans.length,rivals:rivals.map(r=>({name:r.name,x:r.x,z:r.z,r:r.r,rt:r.rTarget,score:r.score,eaten:r.eaten})),rivalCfg:{...rivalCfg},crowdPanics,rivalResolved,cameraType:camera.type,fov:+camera.fov.toFixed(1),camPitch:+camPitch.toFixed(3),worldHeight:+worldHeight.toFixed(2),arenaN:levelInfo.N||0,levelCount:LEVEL_COUNT,worldCount:WORLD_COUNT,yaw:+yaw.toFixed(3),tilt:+camTiltTarget.toFixed(3),...frameStats}},
+  get info(){return {state,mode,chaos:chaos?{boss:chaos.def.name,hp:chaos.hp,bites:chaos.bites,drops:chaos.drops,trail:chaos.trail.length,power:chaos.power,attack:chaos.threat?.kind,guards:chaos.guards,hits:chaos.hits}:null,sceneMode,view:viewMode,currentLevel,hole:{x:hole.x,z:hole.z,r:hole.r,rt:hole.rTarget},goal:levelInfo.goal,time:levelInfo.time,timeLeft,elapsed,score,streak,round,roundEaten,bonusEarned,magnet,pulseCooldown,objects:objects.length,falling:falling.length,frame:renderer.info.render.frame,scale:dprCur,post:usePost(),xp:save.xp||0,level:profileFromXp(save.xp||0).level,runXp,crowd:humans.length,rivals:rivals.map(r=>({name:r.name,x:r.x,z:r.z,r:r.r,rt:r.rTarget,score:r.score,eaten:r.eaten})),rivalCfg:{...rivalCfg},crowdPanics,rivalResolved,cameraType:camera.type,fov:+camera.fov.toFixed(1),camPitch:+camPitch.toFixed(3),worldHeight:+worldHeight.toFixed(2),arenaN:levelInfo.N||0,levelCount:LEVEL_COUNT,worldCount:WORLD_COUNT,yaw:+yaw.toFixed(3),tilt:+camTiltTarget.toFixed(3),zoom:+camZoom.toFixed(3),locked:pointerLocked,...frameStats}},
   save
 };
 // TEST_HOOK

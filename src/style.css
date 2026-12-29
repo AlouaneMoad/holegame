@@ -516,6 +516,10 @@ h1{margin-bottom:3.2vh}
 .world .count.full{color:var(--yellow)}
 #map .world .count .ico{width:.9em;height:.9em}
 
+/* 3D pointer lock prompt */
+#mouseLock{position:absolute;left:50%;bottom:calc(var(--bottom) + 2.9em);translate:-50% 0;background:#120a27ea;border:1px solid #ffcc3166;color:var(--ice);font:600 clamp(11px,1.55vh,16px) Body,sans-serif;padding:.42em 1em .44em;border-radius:2em;pointer-events:none;z-index:6;white-space:nowrap;box-shadow:0 4px 14px #06030f88}
+@media(max-aspect-ratio:4/5){#mouseLock{bottom:24vh;font-size:11px;white-space:normal;max-width:86vw;text-align:center}}
+
 /* readability lifts for compact HUD text */
 #panel[data-screen="lost"] #actions .choice,#panel[data-screen="won"] #actions .choice,#panel[data-screen="report"] #actions .choice{min-height:1.56em}
 @media(max-height:570px) and (orientation:landscape){

@@ -55,7 +55,7 @@ function buildScene(cfg) {
   const cityHalf = slabSize / 2;
   const sizeMul = cfg.sizeMul || 1;
   const startX = (N % 2 === 1) ? PITCH / 2 : 0;
-  const startZ = startX;
+  const startZ = mode === 'chaos' ? PITCH : startX;
   const bound = roadHalf - 0.25;
   levelInfo = { N, bound, roadHalf, slabSize, cityHalf, startX, startZ, goal: cfg.goal, time: cfg.time, themeIndex: cfg.theme, pitch: PITCH, roadW: ROAD_W };
   hole.x = startX; hole.z = startZ; hole.vx = 0; hole.vz = 0; hole.r = START_R; hole.rTarget = START_R;
@@ -81,16 +81,20 @@ function buildScene(cfg) {
   const blocks = [];
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const bx = (i - (N - 1) / 2) * PITCH, bz = (j - (N - 1) / 2) * PITCH;
-    blocks.push({ bx, bz });
-    sb.box(matWalk, bx, 0.065, bz, BLOCK_W + 0.06, 0.09, BLOCK_W + 0.06);
-    sb.box(lotMats[Math.floor(rng() * lotMats.length)], bx, 0.105, bz, 5.9, 0.08, 5.9);
+    const blk = { bx, bz };
+    blocks.push(blk);
+    // Chaos districts use independent slabs. The level underneath remains navigable.
+    const bed = mode === 'chaos' ? new Builder() : sb;
+    if (bed !== sb) blk.bed = bed;
+    bed.box(matWalk, bx, 0.065, bz, BLOCK_W + 0.06, 0.09, BLOCK_W + 0.06);
+    bed.box(lotMats[Math.floor(rng() * lotMats.length)], bx, 0.105, bz, 5.9, 0.08, 5.9);
     if (theme.id === 'neon' || theme.id === 'future') {
       // glowing kerb strips
       const nMat = M('glow', theme.id === 'neon' ? pick(P.neon, rng) : pick(P.neon, rng));
-      sb.box(nMat, bx, 0.112, bz + 2.98, 5.88, 0.018, 0.045);
-      sb.box(nMat, bx, 0.112, bz - 2.98, 5.88, 0.018, 0.045);
-      sb.box(nMat, bx + 2.98, 0.112, bz, 0.045, 0.018, 5.88);
-      sb.box(nMat, bx - 2.98, 0.112, bz, 0.045, 0.018, 5.88);
+      bed.box(nMat, bx, 0.112, bz + 2.98, 5.88, 0.018, 0.045);
+      bed.box(nMat, bx, 0.112, bz - 2.98, 5.88, 0.018, 0.045);
+      bed.box(nMat, bx + 2.98, 0.112, bz, 0.045, 0.018, 5.88);
+      bed.box(nMat, bx - 2.98, 0.112, bz, 0.045, 0.018, 5.88);
     }
   }
 
@@ -184,7 +188,17 @@ function buildScene(cfg) {
 
   // Dressing gets an independent seed. It never shifts the original campaign layout.
   const extra=mulberry32(cfg.seed+56713);
-  dressBlocks(sb,blocks,theme,extra);
+  if(mode==='chaos'){
+    for(const block of blocks){
+      dressBlocks(block.bed,[block],theme,extra);
+      const g=block.bed.build({cast:false});
+      delete block.bed;
+      g.children[0].geometry.translate(-block.bx,0,-block.bz);
+      g.position.set(block.bx,0,block.bz);
+      block.slab=g;levelRoot.add(g);
+    }
+    placeChaosSnacks(extra);
+  }else dressBlocks(sb,blocks,theme,extra);
   decorateShore(sb,theme,extra);
   levelRoot.add(sb.build({cast:false}));
   levelInfo.blocksArr=blocks;
@@ -192,6 +206,7 @@ function buildScene(cfg) {
   makeMarkers();
   spawnCrowd(theme,extra,blocks);
   setupRivalsForRound();
+  if(mode==='chaos')buildEncounter();
   well.visible=true;
   clearSparks();
   updateGameCamera(0,true);

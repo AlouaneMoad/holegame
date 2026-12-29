@@ -11,12 +11,15 @@
 <body>
 <!--SYMBOLS-->
 <main id="app">
- <canvas id="scene" aria-label="Hole City game"></canvas>
  <div id="backdrop">
    <img id="art" src="KEY_ART" alt="">
    <div class="shade"></div><div id="embers"></div>
  </div>
+ <canvas id="scene" aria-label="Hole City game"></canvas>
  <div id="hud" hidden>
+   <div id="power" hidden></div>
+   <div id="bossGuide" hidden><i></i><span></span></div>
+   <div id="damage" aria-hidden="true"></div>
    <div class="topFade"></div>
    <div class="mission"><span id="hudLevel"></span><strong id="hudName"></strong><div class="track"><i id="goalFill"></i></div><div id="hudGoal"></div></div>
    <div class="timer"><svg class="ico"><use href="#ico-time"/></svg><span id="clock"></span></div>
@@ -31,12 +34,13 @@
    <div id="callout" role="status"></div>
    <div id="tip"></div>
    <div id="floaters"></div>
+   <div id="mouseLock" hidden>Click the city to capture the mouse · Esc releases</div>
    <div id="joystick" hidden><i></i></div>
  </div>
  <section id="home" class="screen">
    <div class="utilities">
     <span id="stars" aria-label="Campaign stars"></span>
-    <span id="rankChip" aria-label="Player level"><b id="rankLv">LV 1</b><i><em id="rankXpFill"></em></i></span>
+    <span id="rankChip" tabindex="0" aria-label="Player level"><b id="rankLv">LV 1</b><i><em id="rankXpFill"></em></i></span>
     <button id="homeSound" class="utility" aria-label="Mute sound"></button>
     <button id="fullBtn" class="utility" aria-label="Enter fullscreen"></button>
    </div>

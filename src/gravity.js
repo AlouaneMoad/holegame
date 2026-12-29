@@ -118,7 +118,20 @@ function updateSparks(dt){
     const a=e.angle+t*2.75,r=e.r*(1-t*t);
     draw(hole.x+Math.cos(a)*r,.2+Math.sin(t*Math.PI)*e.height,hole.z+Math.sin(a)*r,a,e.s*(1-t*t),e.color);
   }
-  if(!save.reduced)for(let k=0;k<18;k++){
+  if(chaos?.power&&!save.reduced){
+    const power=chaos.power,vortex=power==='tornado';
+    const colors=['#ff466e','#ffb235','#ffe979','#66ffac','#61ceff','#b568ff'];
+    // Keep mutation feedback in the same instanced draw as the bite debris.
+    for(let i=0;i<20&&j<219;i++){
+      const t=(swirlTime*1.56+i/20)%1,theta=TAU*(t*1.85+i*.5)+swirlTime*3;
+      const radius=hole.r*(1.1+.35*t)+(vortex?t*1.85:0);
+      const x=hole.x+Math.cos(theta)*radius,z=hole.z+Math.sin(theta)*radius;
+      const wake=power==='sugar'||power==='turbo';
+      draw(x-(wake?hole.vx*t*.33:0),.31+(vortex?2.8*t:t*.64),z-(wake?hole.vz*t*.33:0),theta,
+        hole.r*(vortex?.062:.04)*(1-t*.63),power==='sugar'?colors[i%colors.length]:mutations[power].color);
+    }
+  }
+  if(!save.reduced)for(let k=0;k<18&&j<220;k++){
     const t=(swirlTime*.84+k*.743)%1,a=k*17-t*2.3;
     const r=hole.r*(.94+(1-t)*.36);
     draw(hole.x+Math.cos(a)*r,.2+Math.sin(t*Math.PI)*.19*hole.r,hole.z+Math.sin(a)*r,a,hole.r*(.012+magnet*.012)*Math.sin(t*Math.PI),k%3?'#ca86ff':'#fff0cf');
@@ -165,7 +178,7 @@ function updateMarkers(dt=0){
   dummy.rotation.set(0,0,0);
   for(const o of objects){
     const cab=o.type==='taxi';
-    const edible=o.r<=hole.r*.96;
+    const edible=o.r<=edibleLimit();
     if(edible&&!o._edible){o._edible=true;o._flash=.85;}
     else if(!edible)o._edible=false;
     if(o._flash>0)o._flash=Math.max(0,o._flash-dt*3.1);
@@ -180,6 +193,7 @@ function updateMarkers(dt=0){
 }
 function gravityPulse(){
   if(state!=='playing'||pulseCooldown>0)return;
+  if(mode==='chaos')counterAttack();
   pulseCooldown=7;magnet=1;pulseWasCooling=true;
   holePulse=1;vibrate(30);
   shockwave(hole.x,hole.z,'#d18aff',hole.r*3.1,1.1);

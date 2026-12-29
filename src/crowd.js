@@ -125,6 +125,7 @@ function startTumble(h,hol){
   const dx=h.x-hol.x,dz=h.z-hol.z;h.tumbleAngle=Math.atan2(dz,dx);h.tumbleR=Math.max(.45,Math.hypot(dx,dz));
   if(hol===hole&&state==='playing'){
     crowdPanics++;
+    save.haven.people=Math.min(9999999,save.haven.people+1);
     addXP(15,{silent:true});
     if(typeof spawnFloater==='function')spawnFloater(h.x,.9,h.z,'+15 XP <small>PANIC!</small>','xp-fly');
   }

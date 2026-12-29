@@ -4,7 +4,9 @@ const fs = require('node:fs'), path = require('node:path'), { pathToFileURL } = 
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 process.chdir(path.resolve(__dirname, '..'));
-const lab = '.impeccable/test.html';
+const lab = '.impeccable/verify-'+process.pid+'.html';
+fs.mkdirSync('.impeccable',{recursive:true});
+process.on('exit',()=>fs.rmSync(lab,{force:true}));
 const hook = `
 window.check = {
   drive(n) {
@@ -111,7 +113,7 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     assert.equal(home.info.cameraType, 'PerspectiveCamera');
     assert.equal(home.info.levelCount, 200);
     assert.equal(home.info.worldCount, 25);
-    assert.deepEqual(home.menu, ['Play campaign', 'Daily Challenge', 'Rival Arena', 'Score Rush', 'Level select', 'Story Journal', 'How to play', 'Settings']);
+    assert.deepEqual(home.menu, ['Play campaign', 'Chaos Mode', 'Daily Challenge', 'Rival Arena', 'Score Rush', 'City Below', 'Level select', 'Story Journal', 'How to play', 'Settings']);
     assert.equal(home.info.view, '2.5d');
     console.log('Home', home.menu.join(' | '), '· view', home.info.view);
 
@@ -129,6 +131,7 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     const won1 = await p.evaluate(() => ({ head: document.getElementById('heading').textContent, body: document.getElementById('contents').innerText,
       xp: __HC.save.xp, level: __HC.info.level, prof: check.profile(), next: document.querySelector('#nextBtn span').textContent }));
     assert.equal(won1.head, 'Level clear');
+    assert.equal(await p.locator('#challengeWorldBoss').count(), 0);
     assert(won1.level >= 2 && won1.prof.skins.includes('solar'), 'first clear unlocks Solar Gold');
     assert(won1.body.includes('XP THIS RUN'));
     console.log('Level 1', { xp: won1.xp, level: won1.level, rank: won1.prof.rank, next: won1.next });
@@ -155,6 +158,7 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
       prof: check.profile(), nodes: document.querySelectorAll('.stage').length }));
     assert.equal(end.head, 'Heart of the Hum');
     assert.equal(end.next, 'Level select');
+    assert.match(await p.locator('#challengeWorldBoss').textContent(), /The First Hole/);
     assert.equal(end.stars, 200); assert.equal(end.unlocked, 200);
     assert.equal(end.prof.stories, 75); assert.equal(end.prof.chapters, 75);
     assert(end.body.includes('600') && end.prof.level >= 40, 'campaign completion reward text and deep XP progression');
@@ -163,6 +167,13 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     await p.waitForFunction(() => __HC.info.state === 'levels');
     assert.equal(await p.locator('.stage').count(), 10);
     assert.equal(await p.locator('#worldTitle').textContent(), 'The Nexus');
+    await p.evaluate(() => __HC.goHome(0));
+
+    // The original five-level worlds also link directly to their own boss.
+    await p.evaluate(() => check.drive(5));
+    await p.waitForFunction(() => __HC.info.state === 'won');
+    await p.click('#challengeWorldBoss');
+    assert.equal(await p.locator('.bossSwitch strong').textContent(), 'Haywire');
     await p.evaluate(() => __HC.goHome(0));
 
     // Par-based star thresholds: 3★ at/below par, 2★ within +33%, else 1★
@@ -188,6 +199,11 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     const daily = await p.evaluate(() => ({ streak: __HC.save.dailyStreak, last: __HC.save.dailyLast, head: document.getElementById('heading').textContent, body: document.getElementById('contents').innerText }));
     assert(daily.head === 'Daily Challenge' && daily.streak >= 1 && daily.body.includes('Daily streak'));
     console.log('Daily', daily.head, 'streak', daily.streak, 'seed', dailyRun.seed);
+    await p.evaluate(() => __HC.startRush());
+    assert.equal(await p.evaluate(() => check.dailyInfo().daily), false, 'leaving a daily run clears its seed');
+    await p.reload();
+    assert.equal(await p.evaluate(() => __HC.save.dailyLast), daily.last, 'daily date persists across reload');
+    assert.equal(await p.evaluate(() => __HC.save.dailyStreak), daily.streak);
     await p.evaluate(() => __HC.goHome(0));
 
     // Score Rush: cab bonus, chain bonus, rounds, record persistence
@@ -279,8 +295,8 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
       await c.evaluate(([x, y]) => { window.pad.axes = [x, y]; }, [x, y]); await waitFrames(c, 3);
       await c.evaluate(() => { window.pad.axes = [0, 0]; }); await waitFrames(c, 2);
     };
-    // Home: down x2 -> Rival Arena, A -> setup
-    await push(13); await push(13); await push(0);
+    // Home: down x3 -> Rival Arena, A -> setup
+    await push(13); await push(13); await push(13); await push(0);
     assert.equal(await c.evaluate(() => __HC.info.state), 'rivalSetup');
     await slide(1); // 3 -> 4 rivals
     assert.equal(await c.evaluate(() => __HC.info.rivalCfg.count), 4);
@@ -334,6 +350,49 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     const kh = await k.evaluate(() => __HC.info.hole);
     assert(kh.x < 0 && kh.z < 0 && Math.abs(kh.x * Math.cos(.557) - kh.z * Math.sin(.557)) < .02);
     await k.keyboard.press('Space'); assert(await k.evaluate(() => __HC.info.pulseCooldown > 0));
+    // 3D Orbit: V switches view and captures the mouse; moving the mouse (no buttons)
+    // orbits & tilts; wheel zooms (clamped); Esc releases the mouse without pausing;
+    // a second Esc pauses; resuming re-captures the mouse.
+    assert.equal(await k.evaluate(() => __HC.info.view), '2.5d');
+    await k.keyboard.press('KeyV'); await k.waitForTimeout(500);
+    assert.equal(await k.evaluate(() => __HC.info.view), '3d');
+    assert.equal(await k.evaluate(() => __HC.info.locked), true, '3D captures the mouse');
+    assert.equal(await k.evaluate(() => document.getElementById('mouseLock').hidden), true);
+    await k.mouse.move(700, 620, { steps: 4 }); await k.waitForTimeout(450);
+    const v0 = await k.evaluate(() => ({ yaw: __HC.info.yaw, tilt: __HC.info.tilt, zoom: __HC.info.zoom }));
+    await k.mouse.move(820, 360, { steps: 4 }); await k.waitForTimeout(500);
+    const v1 = await k.evaluate(() => ({ yaw: __HC.info.yaw, tilt: __HC.info.tilt, zoom: __HC.info.zoom }));
+    assert(Math.abs(v1.yaw - v0.yaw) > .2, 'moving the captured mouse orbits yaw in 3D');
+    assert(v1.tilt < v0.tilt - .05, 'moving the mouse up lowers the 3D tilt');
+    // Wheel zoom out clamps at ZOOM_MAX; zoom in clamps at ZOOM_MIN (works while captured)
+    for (let i = 0; i < 14; i++) await k.mouse.wheel(0, 200);
+    await k.waitForTimeout(600);
+    const zo = await k.evaluate(() => __HC.info.zoom);
+    assert(zo > 1.12 && zo <= 1.181, 'wheel zooms out but clamps, got ' + zo);
+    for (let i = 0; i < 26; i++) await k.mouse.wheel(0, -200);
+    await k.waitForTimeout(700);
+    const zi = await k.evaluate(() => __HC.info.zoom);
+    assert(zi < .84 && zi >= .799, 'wheel zooms in but clamps, got ' + zi);
+    console.log('3D Orbit', { yaw: [+v0.yaw.toFixed(2), +v1.yaw.toFixed(2)], tilt: [+v0.tilt.toFixed(2), +v1.tilt.toFixed(2)], zoomOut: zo, zoomIn: zi });
+    // Esc releases the mouse but keeps playing; prompt chip appears
+    await k.keyboard.press('Escape'); await k.waitForTimeout(450);
+    assert.equal(await k.evaluate(() => __HC.info.locked), false, 'Esc releases the captured mouse');
+    assert.equal(await k.evaluate(() => __HC.info.state), 'playing', 'Esc unlock does not pause');
+    assert.equal(await k.evaluate(() => document.getElementById('mouseLock').hidden), false, 'capture prompt shows after unlock');
+    // Click the city to capture again, then Esc twice: unlock + pause, Enter resumes & recaptures
+    await k.mouse.click(640, 420); await k.waitForTimeout(450);
+    assert.equal(await k.evaluate(() => __HC.info.locked), true, 'clicking the city recaptures the mouse');
+    await k.keyboard.press('Escape'); await k.waitForTimeout(350);
+    await k.keyboard.press('Escape'); await k.waitForTimeout(200);
+    assert.equal(await k.evaluate(() => __HC.info.state), 'paused');
+    await k.keyboard.press('Enter'); await k.waitForTimeout(500);
+    assert.equal(await k.evaluate(() => __HC.info.state), 'playing');
+    assert.equal(await k.evaluate(() => __HC.info.locked), true, 'resuming recaptures the mouse');
+    // Back to 2.5D: view releases the mouse
+    await k.keyboard.press('KeyV'); await k.waitForTimeout(450);
+    assert.equal(await k.evaluate(() => __HC.info.view), '2.5d');
+    assert.equal(await k.evaluate(() => __HC.info.locked), false);
+    console.log('3D pointer lock: V capture / Esc release (no pause) / click recapture / resume recapture OK');
     await k.keyboard.press('Escape'); await k.keyboard.press('ArrowDown'); await k.keyboard.press('Enter');
     assert.equal(await k.evaluate(() => __HC.info.state), 'playing');
     await k.keyboard.press('KeyP'); await k.click('#pauseLevelsBtn'); await k.keyboard.press('Escape');
@@ -343,11 +402,6 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     assert.equal(await k.evaluate(() => __HC.info.state), 'settings');
     await k.keyboard.press('Escape');
     assert.equal(await k.evaluate(() => __HC.info.state), 'home');
-    // View toggle (V) flips 3D <-> 2.5D
-    await k.keyboard.press('KeyV'); await k.waitForTimeout(120);
-    assert.equal(await k.evaluate(() => __HC.info.view), '2.5d');
-    await k.keyboard.press('KeyV'); await k.waitForTimeout(120);
-    assert.equal(await k.evaluate(() => __HC.info.view), '3d');
     // Chapter card on entering world 11 through the UI
     await k.evaluate(() => { __HC.save.lastPlay = null; __HC.forceUnlock(51); }); await k.waitForTimeout(250);
     await k.evaluate(() => __HC.goHome(0)); await k.waitForTimeout(250);
@@ -388,11 +442,12 @@ fs.writeFileSync(lab, fs.readFileSync('index.html', 'utf8').replace('// TEST_HOO
     const style = await j.evaluate(() => ({ value: document.querySelector('#holeStyle em').innerText, skin: __HC.save.skin }));
     assert.equal(style.value.trim(), 'Solar Gold');
     assert.equal(style.skin, 'solar');
-    // View switch in Settings: 3D -> 2.5D -> 3D
-    await j.evaluate(() => document.querySelector('#view').click()); await j.waitForTimeout(280);
+    // View switch in Settings: default 2.5D -> 3D Orbit -> 2.5D
     assert.equal(await j.evaluate(() => __HC.save.view), '2.5d');
     await j.evaluate(() => document.querySelector('#view').click()); await j.waitForTimeout(280);
     assert.equal(await j.evaluate(() => __HC.save.view), '3d');
+    await j.evaluate(() => document.querySelector('#view').click()); await j.waitForTimeout(280);
+    assert.equal(await j.evaluate(() => __HC.save.view), '2.5d');
     await j.keyboard.press('Escape'); await j.waitForTimeout(200);
     // Rival setup UI count cycling with clicks
     await j.click('#rivalBtn'); await j.waitForTimeout(300);

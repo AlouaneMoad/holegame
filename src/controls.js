@@ -4,15 +4,7 @@ function setDevice(next){
   if(device===next)return;
   device=next;updatePrompts();
 }
-const orbit={id:null,button:0,lastX:0,lastY:0,moved:0};
 function releasePointer(e){
-  if(orbit.id!==null&&(!e||e.pointerId===orbit.id)){
-    const id=orbit.id,wasClick=orbit.button===2&&orbit.moved<6;
-    orbit.id=null;
-    if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
-    // A right click without dragging still fires Gravity Pulse in 3D.
-    if(wasClick&&e&&state==='playing')gravityPulse();
-  }
   if(joy.id===null||(e&&e.pointerId!==joy.id))return;
   const id=joy.id;joy.id=null;joy.x=joy.y=0;
   if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
@@ -37,15 +29,23 @@ function menuMove(dir){
     tone(468,.047,'sine',.072,0,325);
     return;
   }
+  if(h&&state==='chaosSetup'){openChaos((save.chaos.selected+h+WORLD_COUNT)%WORLD_COUNT,index);return}
+  if(state==='replay'&&h){focusOption(index+h,true,true);return}
+  if(state==='home'&&getComputedStyle($('mainMenu')).display==='grid'){
+    if(h&&index>=2)focusOption(index-index%2+(h>0?1:0),true,true);
+    if(v)focusOption(v<0?(index>=4?index-2:index>1?1:index-1):(index>=8?0:index>=2?index+2:index+1),true,true);
+    return;
+  }
   if(v)focusOption(index+v,true,true);
-  if(h&&['settings','rivalSetup'].includes(state)&&options[index]?.value)options[index].run(h);
+  if(h&&['settings','rivalSetup','haven'].includes(state)&&options[index]?.value)options[index].run(h);
 }
 function confirmOption(){
   unlockAudio();
   if(state==='levels')acceptStage();
-  else if(menuStates.includes(state))options[index]?.run(1);
+  else if(menuStates.includes(state)&&options[index]&&!$(options[index].id).disabled)options[index].run(1);
 }
 function cancel(){
+  if(performance.now()<ignoreEscUntil)return;
   if(state==='playing'){pauseGame();return}
   if(state==='lost'||state==='report'){sfx.click();restart();return}
   if(state==='won')return;
@@ -53,6 +53,7 @@ function cancel(){
 }
 const navDirections={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
 function bindUI(){
+  bindShowcase();
   $('pauseBtn').onclick=pauseGame;$('pulseBtn').onclick=gravityPulse;
   $('homeSound').onclick=()=>{unlockAudio();setMute(!save.muted);sfx.click()};
   $('fullBtn').onclick=fullscreen;
@@ -63,7 +64,13 @@ function bindUI(){
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.code;
+    if(state==='haven'&&(k==='KeyQ'||k==='KeyE'))return;
     if(k==='Tab'){setDevice('keyboard');return}
+    if(!$('panel').hidden&&(k==='PageUp'||k==='PageDown')){
+      const content=$('contents');
+      content.scrollTop+=(k==='PageUp'?-1:1)*content.clientHeight*.85;
+      e.preventDefault();return;
+    }
     if(!navDirections[k]&&!['Escape','KeyP','KeyF','KeyM','KeyR','KeyQ','KeyE','KeyV','Enter','NumpadEnter','Space','Backspace'].includes(k))return;
     setDevice('keyboard');
     if((k==='Enter'||k==='NumpadEnter'||k==='Space')&&e.target?.matches?.('button:focus-visible')&&state!=='playing'){
@@ -77,11 +84,16 @@ function bindUI(){
       if(!e.repeat&&(k==='Enter'||k==='NumpadEnter'||k==='Space'))queuedConfirm=true;
       return;
     }
-    if(k==='KeyV'&&!e.repeat){toggleViewMode();return}
+    if(k==='KeyV'&&!e.repeat){if(state!=='replay')toggleViewMode();return}
     if(k==='KeyF'&&!e.repeat){fullscreen();return}
     if(k==='KeyM'&&!e.repeat){setMute(!save.muted);if(state==='settings')settings(settingsFrom,index);return}
     if(k==='KeyR'&&!e.repeat){
       if(['playing','paused','lost','report','won'].includes(state)){sfx.click();restart();}
+      return;
+    }
+    if(k==='Escape'&&pointerLocked&&state==='playing'){
+      // Esc first frees the captured mouse, as the prompt promises; press again to pause.
+      if(!e.repeat){ignoreEscUntil=performance.now()+280;releaseMouseLock();}
       return;
     }
     if(k==='Escape'||k==='Backspace'||k==='KeyP'){
@@ -108,17 +120,16 @@ function bindUI(){
   window.addEventListener('pointerdown',e=>setDevice(e.pointerType==='touch'?'touch':'keyboard'),true);
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
-    if(state!=='playing'||joy.id!==null||orbit.id!==null)return;
-    // 3D Orbit: mouse drags orbit the camera (left or right button). A right click
-    // without dragging still fires Gravity Pulse on release.
-    if(viewMode==='3d'&&e.pointerType==='mouse'&&(e.button===0||e.button===2)){
-      unlockAudio();e.preventDefault();
-      orbit.id=e.pointerId;orbit.button=e.button;orbit.lastX=e.clientX;orbit.lastY=e.clientY;orbit.moved=0;
-      canvas.setPointerCapture(e.pointerId);
-      return;
-    }
+    if(state!=='playing'||joy.id!==null)return;
     if(e.button===2){gravityPulse();return}
     if(e.button!==0)return;
+    // 3D Orbit: the mouse is captured for look; clicking the city captures it again
+    // after Esc released it. Drag-steering stays on touch/pen; 2.5D keeps mouse steering.
+    if(viewMode==='3d'&&e.pointerType==='mouse'){
+      unlockAudio();e.preventDefault();
+      if(!pointerLocked)requestMouseLock();
+      return;
+    }
     unlockAudio();e.preventDefault();
     joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.x=joy.y=0;
     canvas.setPointerCapture(e.pointerId);
@@ -126,12 +137,10 @@ function bindUI(){
     el.firstElementChild.style.transform='none';el.hidden=false;
   });
   canvas.addEventListener('pointermove',e=>{
-    if(e.pointerId===orbit.id){
-      const dx=e.clientX-orbit.lastX,dy=e.clientY-orbit.lastY;
-      orbit.lastX=e.clientX;orbit.lastY=e.clientY;
-      orbit.moved+=Math.abs(dx)+Math.abs(dy);
-      if(viewMode==='3d')orbitCamera(dx,dy);
-      return;
+    // 3D Orbit (unlocked fallback): hovering steers the camera; while pointer-locked
+    // the delta-based look handler below does the work instead.
+    if(viewMode==='3d'&&state==='playing'&&e.pointerType==='mouse'&&!e.buttons&&!pointerLocked){
+      orbitToPointer(e.clientX,e.clientY);
     }
     if(e.pointerId!==joy.id)return;
     const x=e.clientX-joy.ox,y=e.clientY-joy.oy,mag=Math.hypot(x,y);
@@ -141,6 +150,27 @@ function bindUI(){
     else{const m=Math.min(1,eff);joy.x=x/mag*m;joy.y=y/mag*m;}
     $('joystick').firstElementChild.style.transform=`translate(${joy.x*R*.7}px,${joy.y*R*.7}px)`;
   });
+  // Pointer lock: the mouse stays inside the game until Esc releases it.
+  document.addEventListener('pointerlockchange',()=>{
+    const locked=document.pointerLockElement===canvas,was=pointerLocked;
+    pointerLocked=locked;
+    if(!locked&&was){
+      if(lockReleaseExpected)lockReleaseExpected=false;
+      // Browser-level Esc unlock: don't let the same press also pause the game.
+      else ignoreEscUntil=performance.now()+280;
+    }
+    updateMouseLockUI();
+  });
+  document.addEventListener('pointerlockerror',()=>{pointerLocked=false;lockReleaseExpected=false;updateMouseLockUI();});
+  document.addEventListener('mousemove',e=>{
+    if(pointerLocked&&state==='playing'&&viewMode==='3d')orbitLook(e.movementX||0,e.movementY||0);
+  });
+  // Mouse-wheel zoom in 3D Orbit (clamped so the playfield stays readable).
+  canvas.addEventListener('wheel',e=>{
+    if(state!=='playing'||viewMode!=='3d'||!e.deltaY)return;
+    e.preventDefault();
+    camZoomTarget=clamp(camZoomTarget+Math.sign(e.deltaY)*.055,ZOOM_MIN,ZOOM_MAX);
+  },{passive:false});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,releasePointer);
   addEventListener('gamepaddisconnected',e=>{
     if(activePad?.index===e.gamepad.index)detachPad();
@@ -169,7 +199,7 @@ function axes(p){
   const mag=Math.min(1,(d-.18)/.79)/d;
   return [x*mag,y*mag];
 }
-let padX=0,padY=0,padYaw=0;
+let padX=0,padY=0,padYaw=0,lastScrollTime=0;
 function pollPad(now){
   padX=padY=padYaw=0;
   if(!navigator.getGamepads||document.hidden||!document.hasFocus())return;
@@ -187,6 +217,13 @@ function pollPad(now){
   [padX,padY]=axes(p);
   const rx=p.axes[2]||0;
   padYaw=Math.abs(rx)>.22?clamp((Math.abs(rx)-.22)/.6,-1,1)*Math.sign(rx):0;
+  // Long instructions and results stay readable without moving the selected action.
+  const ry=p.axes[3]||0;
+  if(!$('panel').hidden&&Math.abs(ry)>.25){
+    const content=$('contents');
+    content.scrollTop+=ry*Math.min(50,now-lastScrollTime)*content.clientHeight*.0014;
+  }
+  lastScrollTime=now;
   // In 3D Orbit the bumpers also turn the camera.
   if(state==='playing'&&viewMode==='3d'&&!padYaw){
     if(pressed(4))padYaw=1;else if(pressed(5))padYaw=-1;
@@ -202,7 +239,7 @@ function pollPad(now){
     else if(state==='paused')resumeGame();
     else if(['home','won','lost','report'].includes(state))confirmOption();
   }else if(pressed(1))cancel();
-  else if(pressed(3)&&['paused','lost','report'].includes(state)){restart();}
+  else if(pressed(3)&&['playing','paused','lost','report','won'].includes(state)){restart();}
   else if(pressed(0)||pressed(7)&&state==='playing'){
     if(state==='playing')gravityPulse();else confirmOption();
   }else if(state==='levels'&&(pressed(4)||pressed(5))){
